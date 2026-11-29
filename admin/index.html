@@ -1333,7 +1333,17 @@ function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;',
 
 if (localStorage.getItem('streamhub_admin_theme') === 'light') { document.body.classList.add('light'); $('themeBtn').textContent = '☾'; }
 if (!checkSavedSession()) $('pinInput').focus();
-setInterval(() => { if (PIN && !$('appShell').classList.contains('hidden')) refresh(); }, 15000);
+// Actualización automática pausada mientras se escribe en un formulario para evitar que refresh() reconstruya y borre campos.
+function adminUserIsEditing() {
+  const el = document.activeElement;
+  if (!el) return false;
+  if (!['INPUT','TEXTAREA','SELECT'].includes(el.tagName)) return false;
+  if (el.id === 'pinInput') return false;
+  return !el.disabled && !el.readOnly;
+}
+setInterval(() => {
+  if (PIN && !$('appShell').classList.contains('hidden') && !adminUserIsEditing()) refresh();
+}, 15000);
 </script>
 </body>
 </html>
