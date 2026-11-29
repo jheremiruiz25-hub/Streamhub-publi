@@ -271,6 +271,10 @@ body.light .hero-tag { color: var(--blue); }
 }
 .cat-chip.vip { background: linear-gradient(135deg, #f59e0b, #d97706); color: #160f02; }
 
+/* INICIO: carruseles horizontales por categoría, manteniendo la paleta existente */
+.home-category-rail { display:flex; gap:11px; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; padding:2px 1px 12px; scrollbar-width:thin; }
+.home-category-rail > .prod-card { flex:0 0 min(185px, 44vw); scroll-snap-align:start; }
+.home-category-pagination { margin-top:12px; }
 /* ENCABEZADOS DE SECCIÓN */
 .cat-block { margin-bottom: 24px; }
 .cat-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
@@ -1065,27 +1069,13 @@ input.inp:focus, textarea.inp:focus { border-color: var(--cyan); }
           <div class="full-grid" id="searchResultsGrid"></div>
         </section>
 
-        <!-- BLOQUE ÚNICO EN INICIO: 7 PRODUCTOS CON PAGINACIÓN -->
-        <div id="homeMainProductsBlock">
-          <div class="cat-header">
-            <div class="cat-title-wrap">
-              <div class="cat-bar"></div>
-              <div>
-                <h2 id="homeMainSectionTitle">Streaming</h2>
-                <span class="cat-sub-count" id="homeSectionCountText"></span>
-              </div>
-            </div>
-            <button class="see-all-link" id="homeSeeAllLink" onclick="openCategoryView('TODOS')">Ver todo →</button>
-          </div>
-          <div class="full-grid" id="homeProductsGrid"></div>
-          <div class="pag-wrap" id="homePaginationWrap"></div>
-
-          <section class="catalog-cta">
-            <h3>¿Buscas algo más?</h3>
-            <p id="totalCatalogText">Cargando productos disponibles...</p>
-            <button class="btn" onclick="openCategoryView('TODOS')">Ver el catálogo completo →</button>
-          </section>
-        </div>
+        <!-- INICIO: secciones creadas dinámicamente por categoría -->
+        <div id="homeCategorySections"></div>
+        <section class="catalog-cta">
+          <h3>¿Buscas algo más?</h3>
+          <p id="totalCatalogText">Cargando productos disponibles...</p>
+          <button class="btn" onclick="openCategoryView('TODOS')">Ver el catálogo completo →</button>
+        </section>
       </div>
 
       <!-- VISTA DE CATEGORÍA / CATÁLOGO -->
@@ -1446,40 +1436,40 @@ function getVisibleProducts() {
 function renderHome(page = 1) {
   const cats = CATALOG.categorias || [];
   const prods = getVisibleProducts();
-
   $('heroCategories').innerHTML = cats.map(c => `
     <button class="cat-chip ${c.requiereCodigo ? 'vip' : ''}" onclick="tryOpenCategory('${esc(c.nombre)}')">
-      <span>${c.requiereCodigo ? '🔒 ' : ''}${esc(c.nombre)}</span>
-      <span>→</span>
-    </button>
-  `).join('');
-
+      <span>${c.requiereCodigo ? '🔒 ' : ''}${esc(c.nombre)}</span><span>→</span>
+    </button>`).join('');
   $('sidebarCategories').innerHTML = cats.map(c => `
     <button class="sb-item" id="sbCat_${slugify(c.nombre)}" onclick="tryOpenCategory('${esc(c.nombre)}')">
       <span>${c.requiereCodigo ? '🔒 ' : ''}${esc(c.nombre)}</span>
-    </button>
-  `).join('');
+    </button>`).join('');
 
-  const streamingCat = cats.find(c => /streaming/i.test(String(c.nombre || '')));
-  const streamingList = prods.filter(p => /streaming/i.test(String(p.categoria || '')));
-  const homeList = streamingList.length ? streamingList : prods.filter(p => !isPromoCategory(p.categoria));
-  const sectionLabel = streamingCat ? streamingCat.nombre : (streamingList.length ? 'Streaming' : 'Catálogo destacado');
-
-  $('homeMainSectionTitle').textContent = sectionLabel;
-  $('homeSectionCountText').textContent = `${homeList.length} ${homeList.length === 1 ? 'producto' : 'productos'}`;
-  $('homeSeeAllLink').textContent = `Ver todo ${sectionLabel} →`;
-  $('homeSeeAllLink').onclick = () => streamingCat ? tryOpenCategory(streamingCat.nombre) : openCategoryView('TODOS');
-
-  const totalPages = Math.max(1, Math.ceil(homeList.length / HOME_PAGE_SIZE));
-  const safePage = Math.min(Math.max(1, page), totalPages);
-  const startIdx = (safePage - 1) * HOME_PAGE_SIZE;
-  const slice = homeList.slice(startIdx, startIdx + HOME_PAGE_SIZE);
-
-  $('homeProductsGrid').innerHTML = slice.map(p => productCardHtml(p)).join('') || '<p style="color:var(--muted)">No hay productos disponibles por ahora.</p>';
-  $('homePaginationWrap').innerHTML = buildPaginationHtml(safePage, totalPages, homeList.length, HOME_PAGE_SIZE, 'renderHome');
-
+  const homeCats = cats.filter(c => !isPromoCategory(c.nombre));
+  const sections = homeCats.map(c => {
+    const list = prods.filter(p => String(p.categoria || '').trim().toLowerCase() === String(c.nombre || '').trim().toLowerCase());
+    if (!list.length) return '';
+    const totalPages = Math.max(1, Math.ceil(list.length / HOME_PAGE_SIZE));
+    const pKey = 'homeCatPage_' + slugify(c.nombre);
+    const current = Math.max(1, Math.min(Number(window[pKey] || 1), totalPages));
+    const products = list.slice((current - 1) * HOME_PAGE_SIZE, current * HOME_PAGE_SIZE);
+    return `<section class="cat-block" id="homeCat_${slugify(c.nombre)}">
+      <div class="cat-header"><div class="cat-title-wrap"><div class="cat-bar"></div><div><h2>${esc(c.nombre)}</h2><span class="cat-sub-count">${list.length} ${list.length===1?'producto':'productos'}</span></div></div>
+      <button class="see-all-link" onclick="tryOpenCategory('${esc(c.nombre)}')">Ver todo ${esc(c.nombre)} →</button></div>
+      <div class="home-category-rail">${products.map(p=>productCardHtml(p)).join('')}</div>
+      <div class="pag-wrap home-category-pagination">${buildPaginationHtml(current,totalPages,list.length,HOME_PAGE_SIZE,'renderHomeCategoryPage',`'${esc(c.nombre)}'`)}</div>
+    </section>`;
+  }).join('');
+  $('homeCategorySections').innerHTML = sections || '<p style="color:var(--muted)">No hay productos disponibles por ahora.</p>';
   const nonPromoCount = prods.filter(p => !isPromoCategory(p.categoria)).length;
   $('totalCatalogText').textContent = `Nuestra empresa tiene ${nonPromoCount} productos disponibles en catálogo.`;
+}
+function renderHomeCategoryPage(categoryName, page) {
+  const key = 'homeCatPage_' + slugify(categoryName);
+  window[key] = page;
+  renderHome(1);
+  const el = document.getElementById('homeCat_' + slugify(categoryName));
+  if (el) el.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 function buildPaginationHtml(current, totalPages, totalItems, pageSize, fnName, extraArg = '') {
