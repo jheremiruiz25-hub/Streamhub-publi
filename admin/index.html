@@ -1,35 +1,1654 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StreamHub | Administrador</title><script src="../config.js"></script>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c0d10">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="StreamHub Admin">
+<title>StreamHub | Administrador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="../config.js"></script>
 <style>
-:root{--bg:#f4f6fb;--panel:#fff;--ink:#182033;--muted:#667085;--line:#e5e9f2;--accent:#d99b24;--danger:#c43b50}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,Arial}header{background:#171717;color:#fff;padding:18px 24px;display:flex;justify-content:space-between;align-items:center}main{max-width:1180px;margin:24px auto;padding:0 16px}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 4px 16px #17203308}input,select,textarea,button{font:inherit;padding:11px 12px;border-radius:9px;border:1px solid var(--line);margin:4px;background:#fff;color:var(--ink);width:100%}textarea{min-height:86px;resize:vertical}button{background:var(--accent);border:0;color:#211805;font-weight:700;cursor:pointer;width:auto}.danger{background:#fae8eb;color:#a31d32}.secondary{background:#eef1f6;color:#344054}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.muted{color:var(--muted);font-size:13px}.item{border-top:1px solid var(--line);padding:13px 0;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}.hidden{display:none}.stats{font-size:25px;font-weight:800}.tag{background:#e9f8ef;color:#087443;padding:4px 9px;border-radius:30px;font-size:12px}@media(max-width:600px){header{padding:16px}main{margin:12px auto}.card{padding:14px}}
-</style></head><body>
-<header><b>STREAMHUB · ADMIN</b><span class="muted" style="color:#ddd">Panel privado</span></header><main>
-<section id="login" class="card"><h2>Ingresar</h2><input id="pin" type="password" placeholder="PIN administrador"><button onclick="login()">Entrar</button><p id="msg" class="muted"></p></section>
-<section id="app" class="hidden">
-<div class="grid"><div class="card"><div class="muted">Ventas registradas</div><div class="stats" id="ventas">0</div></div><div class="card"><div class="muted">Ganancia registrada</div><div class="stats" id="ganancia">$0</div></div><div class="card"><div class="muted">Solicitudes pendientes</div><div class="stats" id="pendientes">0</div></div></div>
-<div class="card"><h2>Solicitudes de la tienda</h2><div id="solicitudes">Cargando…</div></div>
-<div class="card"><h2 id="formTitle">Agregar producto</h2><input id="editId" type="hidden"><div class="grid">
-<input id="nombre" placeholder="Nombre del producto *"><select id="categoria"><option value="">Selecciona una categoría</option></select><input id="precio" type="number" min="0" placeholder="Precio de venta *"><input id="precioAnterior" type="number" min="0" placeholder="Precio anterior (opcional)"><input id="imagen" placeholder="URL de imagen"><input id="duracion" placeholder="Duración (ej. 30 días)"><input id="garantia" placeholder="Garantía (ej. 7 días)"><select id="renovable"><option>No renovable</option><option>Renovable</option></select><input id="stock" type="number" min="0" placeholder="Unidades disponibles (vacío = ilimitado)"></div>
-<textarea id="descripcion" placeholder="Descripción corta para la tarjeta"></textarea><textarea id="descripcionLarga" placeholder="Descripción completa que verá el cliente"></textarea><textarea id="caracteristicas" placeholder="Características (una por línea)"></textarea><label><input id="publicado" type="checkbox" checked style="width:auto"> Publicado en la tienda</label><p><button onclick="guardarProducto()">Guardar producto</button> <button class="secondary" onclick="limpiarForm()">Limpiar formulario</button></p><p id="prodmsg" class="muted"></p></div>
-<div class="card"><h2>Categorías personalizadas</h2><div class="grid"><input id="nuevaCategoria" placeholder="Nombre de la nueva categoría"><button onclick="guardarCategoria()">Agregar categoría</button></div><div id="categorias"></div><p class="muted">Crea aquí tus propias categorías; luego selecciónalas al publicar cada producto.</p></div>
-<div class="card"><h2>Productos</h2><div id="productos"></div></div>
-<div class="card"><h2>Proveedores</h2><div class="grid"><input id="provnombre" placeholder="Nombre"><input id="provcontacto" placeholder="Contacto"><button onclick="guardarProveedor()">Agregar proveedor</button></div><div id="proveedores"></div></div>
-<div class="card"><h2>Ventas</h2><div id="pedidos"></div></div>
-</section></main>
+:root {
+  --bg: #0c0d10;
+  --sidebar: #111216;
+  --panel: #16181e;
+  --card: #181b22;
+  --ink: #f4f5f8;
+  --muted: #8b92a2;
+  --line: #232733;
+  --accent: #f3b72b;
+  --accent-ink: #171204;
+  --blue: #2563eb;
+  --blue-glow: rgba(37, 99, 235, 0.35);
+  --soft: #1f232d;
+  --green-bg: rgba(16, 185, 129, 0.14);
+  --green-ink: #34d399;
+  --amber-bg: rgba(245, 158, 11, 0.14);
+  --amber-ink: #fbbf24;
+  --red-bg: rgba(239, 68, 68, 0.14);
+  --red-ink: #f87171;
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+}
+
+body.light {
+  --bg: #f4f6fa;
+  --sidebar: #ffffff;
+  --panel: #ffffff;
+  --card: #ffffff;
+  --ink: #12151f;
+  --muted: #667085;
+  --line: #e4e7f0;
+  --soft: #eef1f7;
+  --shadow: 0 8px 24px rgba(18, 21, 31, 0.06);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+}
+
+/* LOGO SVG */
+.logo-svg {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #f3b72b, #d97706);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: 0 0 18px rgba(243, 183, 43, 0.35);
+}
+
+/* LOGIN SCREEN */
+.login-wrap {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+.login-box {
+  width: min(400px, 100%);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 28px 24px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+/* APP SHELL */
+.app { display: flex; min-height: 100vh; }
+.hidden { display: none !important; }
+
+.sidebar {
+  width: 255px;
+  background: var(--sidebar);
+  border-right: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  transition: transform .25s ease;
+}
+.brand-box {
+  padding: 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.brand-text strong { display: block; font-size: 15px; font-weight: 800; }
+.brand-text span { display: block; font-size: 10px; font-weight: 700; color: var(--accent); letter-spacing: .9px; text-transform: uppercase; margin-top: 2px; }
+
+.nav-scroll { flex: 1; overflow-y: auto; padding: 14px 10px; }
+.nav-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); padding: 12px 12px 6px; }
+.nav-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  font-size: 13.5px;
+  cursor: pointer;
+  text-align: left;
+  position: relative;
+  margin-bottom: 3px;
+  transition: all .15s;
+}
+.nav-item-left { display: flex; align-items: center; gap: 11px; }
+.nav-item:hover { background: var(--soft); color: var(--ink); }
+.nav-item.active {
+  background: linear-gradient(90deg, rgba(243, 183, 43, 0.16), rgba(243, 183, 43, 0.03));
+  color: var(--accent);
+}
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 8px;
+  bottom: 8px;
+  width: 3.5px;
+  border-radius: 0 4px 4px 0;
+  background: var(--accent);
+}
+.badge-count {
+  background: var(--red-bg);
+  color: var(--red-ink);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.sidebar-footer { padding: 14px; border-top: 1px solid var(--line); }
+
+/* MAIN CONTENT */
+.main-wrap { flex: 1; margin-left: 255px; display: flex; flex-direction: column; min-width: 0; }
+.topbar {
+  height: 66px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+.mobile-only { display: none; }
+.top-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.notif-btn {
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.notif-btn.active { border-color: rgba(16, 185, 129, 0.4); color: var(--green-ink); background: var(--green-bg); }
+
+.content { max-width: 1280px; width: 100%; margin: 0 auto; padding: 24px; }
+.section-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+.section-head h1 { margin: 0; font-size: 24px; font-weight: 800; }
+.section-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+
+/* ALERT BANNER PARA PAGOS PENDIENTES */
+.live-alert {
+  background: linear-gradient(90deg, rgba(243, 183, 43, 0.18), rgba(245, 158, 11, 0.06));
+  border: 1px solid rgba(243, 183, 43, 0.45);
+  border-radius: 16px;
+  padding: 14px 18px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* CARDS & STATS */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.stat-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+.stat-top { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12.5px; font-weight: 600; margin-bottom: 10px; }
+.stat-val { font-size: 26px; font-weight: 800; letter-spacing: -.5px; }
+.stat-sub { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; display: inline-block; box-shadow: 0 0 8px #34d399; margin-right: 5px; }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow);
+}
+.card h2 { margin: 0 0 14px; font-size: 17px; font-weight: 800; }
+
+/* FORMS */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+}
+label.field-label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+input, select, textarea {
+  width: 100%;
+  padding: 11px 13px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+textarea { min-height: 82px; resize: vertical; }
+
+.btn {
+  padding: 11px 16px;
+  border-radius: 11px;
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 800;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn-secondary { background: var(--soft); color: var(--ink); border: 1px solid var(--line); }
+.btn-danger { background: var(--red-bg); color: var(--red-ink); }
+.btn-success { background: var(--green-bg); color: var(--green-ink); }
+.btn-blue { background: var(--blue); color: #fff; }
+.btn-sm { padding: 8px 12px; font-size: 12px; border-radius: 9px; }
+
+/* BLUE TOGGLE SWITCH */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 46px;
+  height: 26px;
+  flex-shrink: 0;
+}
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: #323746;
+  transition: .25s;
+  border-radius: 999px;
+}
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 20px;
+  width: 20px;
+  left: 3px;
+  bottom: 3px;
+  background-color: #fff;
+  transition: .25s;
+  border-radius: 50%;
+}
+.switch input:checked + .slider {
+  background-color: var(--blue);
+  box-shadow: 0 0 12px var(--blue-glow);
+}
+.switch input:checked + .slider:before {
+  transform: translateX(20px);
+}
+
+/* LIST ROWS & PEDIDOS VERIFICACIÓN */
+.list-row {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.list-row:first-of-type { border-top: 0; padding-top: 4px; }
+.prod-row-left { display: flex; align-items: center; gap: 12px; min-width: 240px; flex: 1; }
+.prod-thumb {
+  width: 50px;
+  height: 50px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.row-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+.order-card {
+  border: 1px solid var(--line);
+  background: var(--soft);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+.order-card.verified { border-color: rgba(16, 185, 129, 0.45); }
+.delivery-box {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+.pill-green { background: var(--green-bg); color: var(--green-ink); }
+.pill-amber { background: var(--amber-bg); color: var(--amber-ink); }
+.pill-red { background: var(--red-bg); color: var(--red-ink); }
+
+/* MODAL COMPROBANTE */
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.78);
+  z-index: 80;
+  justify-content: center;
+  align-items: center;
+  padding: 16px;
+}
+.overlay.show { display: flex; }
+.modal-img-box {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px;
+  max-width: 440px;
+  width: 100%;
+  text-align: center;
+}
+.modal-img-box img { max-width: 100%; max-height: 72vh; border-radius: 12px; display: block; margin: 0 auto 12px; }
+
+/* DASHBOARD GRIDS */
+.dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.rank-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.rank-item:last-child { border-bottom: 0; }
+
+.drawer-backdrop { display: none; }
+
+@media (max-width: 960px) {
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+  .sidebar { transform: translateX(-100%); }
+  .sidebar.open { transform: translateX(0); }
+  .drawer-backdrop.open { display: block; position: fixed; inset: 0; background: rgba(0,0,0,.65); z-index: 45; }
+  .main-wrap { margin-left: 0; }
+  .mobile-only { display: grid; }
+  .topbar { padding: 0 14px; }
+  .content { padding: 16px 14px 40px; }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stat-val { font-size: 21px; }
+}
+</style>
+</head>
+<body>
+
+<div id="drawerBackdrop" class="drawer-backdrop" onclick="toggleDrawer(false)"></div>
+
+<!-- MODAL VER COMPROBANTE -->
+<div id="receiptModal" class="overlay" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal-img-box">
+    <img id="receiptPreviewImg" src="" alt="Comprobante de pago">
+    <button class="btn btn-secondary" style="width:100%" onclick="$('receiptModal').classList.remove('show')">Cerrar comprobante</button>
+  </div>
+</div>
+
+<!-- PANTALLA LOGIN (SOLO PIDE PIN CADA 15 DÍAS) -->
+<section id="loginScreen" class="login-wrap">
+  <div class="login-box">
+    <div class="logo-svg" style="margin:0 auto 14px;width:54px;height:54px">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="#171204"><path d="M5 3l14 9-14 9V3z"/></svg>
+    </div>
+    <h2 style="margin:0 0 6px;font-weight:800">StreamHub Admin</h2>
+    <p style="margin:0 0 18px;color:var(--muted);font-size:13px">Tu sesión quedará abierta durante 15 días en este dispositivo.</p>
+    <input id="pinInput" type="password" placeholder="Ingresa tu PIN" style="text-align:center;font-size:18px;letter-spacing:4px;margin-bottom:12px" onkeydown="if(event.key==='Enter')login()">
+    <button class="btn" style="width:100%;height:44px" onclick="login()">Entrar al panel</button>
+    <p id="loginMsg" style="color:var(--red-ink);font-size:12.5px;margin:12px 0 0"></p>
+  </div>
+</section>
+
+<!-- PANEL PRINCIPAL -->
+<div id="appShell" class="app hidden">
+  <aside id="sidebar" class="sidebar">
+    <div class="brand-box">
+      <div class="logo-svg">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="#171204"><path d="M5 3l14 9-14 9V3z"/></svg>
+      </div>
+      <div class="brand-text">
+        <strong>StreamHub</strong>
+        <span>Panel Control</span>
+      </div>
+    </div>
+
+    <div class="nav-scroll">
+      <button class="nav-item active" data-sec="secInicio" onclick="showSection('secInicio', this)">
+        <span class="nav-item-left"><span>⊞</span> Inicio</span>
+      </button>
+
+      <div class="nav-label">Catálogo</div>
+      <button class="nav-item" data-sec="secProductos" onclick="showSection('secProductos', this)">
+        <span class="nav-item-left"><span>📦</span> Productos</span>
+      </button>
+      <button class="nav-item" data-sec="secCategorias" onclick="showSection('secCategorias', this)">
+        <span class="nav-item-left"><span>◈</span> Categorías</span>
+      </button>
+      <button class="nav-item" data-sec="secPagos" onclick="showSection('secPagos', this)">
+        <span class="nav-item-left"><span>💳</span> Medios de Pago</span>
+      </button>
+
+      <div class="nav-label">Operación</div>
+      <button class="nav-item" data-sec="secVentas" onclick="showSection('secVentas', this)">
+        <span class="nav-item-left"><span>🛒</span> Ventas y Entregas</span>
+        <span class="badge-count hidden" id="badgePedidos">0</span>
+      </button>
+      <button class="nav-item" data-sec="secGarantias" onclick="showSection('secGarantias', this)">
+        <span class="nav-item-left"><span>🛡</span> Garantías</span>
+        <span class="badge-count hidden" id="badgeGarantias">0</span>
+      </button>
+      <button class="nav-item" data-sec="secDashboard" onclick="showSection('secDashboard', this)">
+        <span class="nav-item-left"><span>📊</span> Dashboard</span>
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="btn btn-secondary" style="width:100%" onclick="logout()">Cerrar sesión</button>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <button class="icon-btn mobile-only" onclick="toggleDrawer(true)" aria-label="Menú">☰</button>
+      <strong id="topSectionTitle" style="font-size:16px">Inicio</strong>
+
+      <div class="top-right">
+        <button class="notif-btn" id="btnNotif" onclick="enableNotifications()">🔔 Activar alertas</button>
+        <button class="icon-btn" onclick="refresh(true)" title="Actualizar datos">↻</button>
+        <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Cambiar tema">☀</button>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- ALERTA EN VIVO SI HAY PAGOS ESPERANDO VERIFICACIÓN -->
+      <div id="livePaymentAlert" class="live-alert hidden">
+        <div>
+          <strong style="color:var(--accent);font-size:14.5px">⚡ ¡Tienes clientes esperando verificación de pago!</strong>
+          <div id="liveAlertText" style="font-size:12.5px;color:var(--muted);margin-top:2px">Revisa el comprobante y entrega la cuenta.</div>
+        </div>
+        <button class="btn btn-sm" onclick="showSection('secVentas', document.querySelector('[data-sec=secVentas]'))">Verificar ahora →</button>
+      </div>
+
+      <!-- 1. INICIO -->
+      <section id="secInicio" class="admin-sec">
+        <div class="section-head">
+          <div>
+            <h1>Resumen en vivo</h1>
+            <p>Actividad actual de tu tienda y métricas generales.</p>
+          </div>
+          <button class="btn" onclick="showSection('secProductos', document.querySelector('[data-sec=secProductos]'))">+ Agregar producto</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-top"><span><span class="live-dot"></span>Sesiones activas</span><span>👁</span></div>
+            <div class="stat-val" id="statSesiones">0</div>
+            <div class="stat-sub">Personas viendo la tienda ahora</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top"><span>Carritos activos</span><span>🛍</span></div>
+            <div class="stat-val" id="statCarritos">0</div>
+            <div class="stat-sub">Visitantes con productos agregados</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top"><span>Pedidos totales</span><span>🧾</span></div>
+            <div class="stat-val" id="statPedidos">0</div>
+            <div class="stat-sub" id="statPendientesSub">0 esperando verificación</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top"><span>Ventas facturadas</span><span>💰</span></div>
+            <div class="stat-val" id="statFacturado">$ 0</div>
+            <div class="stat-sub" id="statGananciaSub">Ganancia neta: $ 0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Últimos pedidos recibidos</h2>
+          <div id="inicioUltimosPedidos"><p style="color:var(--muted)">Cargando...</p></div>
+        </div>
+      </section>
+
+      <!-- 2. PRODUCTOS -->
+      <section id="secProductos" class="admin-sec hidden">
+        <div class="section-head">
+          <div>
+            <h1 id="formTitle">Agregar producto</h1>
+            <p>Crea, edita, activa o desactiva productos en tiempo real.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <input id="editId" type="hidden">
+          <div class="form-grid">
+            <div>
+              <label class="field-label">Nombre del producto *</label>
+              <input id="nombre" placeholder="Ej: Disney+ Premium 30 días">
+            </div>
+            <div>
+              <label class="field-label">Categoría *</label>
+              <select id="categoria"><option value="">Selecciona una categoría</option></select>
+            </div>
+            <div>
+              <label class="field-label">Precio de venta (COP) *</label>
+              <input id="precio" type="number" min="0" placeholder="Ej: 10000">
+            </div>
+            <div>
+              <label class="field-label">Precio anterior (opcional)</label>
+              <input id="precioAnterior" type="number" min="0" placeholder="Ej: 15000">
+            </div>
+            <div>
+              <label class="field-label">URL de la imagen</label>
+              <input id="imagen" placeholder="https://...">
+            </div>
+            <div>
+              <label class="field-label">Duración</label>
+              <input id="duracion" placeholder="Ej: 30 días">
+            </div>
+            <div>
+              <label class="field-label">Tipo</label>
+              <select id="tipo">
+                <option value="Pantalla">Pantalla</option>
+                <option value="Cuenta completa">Cuenta completa</option>
+                <option value="Combo">Combo</option>
+                <option value="Suscripción">Suscripción</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Garantía</label>
+              <input id="garantia" placeholder="Ej: 30 días">
+            </div>
+            <div>
+              <label class="field-label">¿Es renovable?</label>
+              <select id="renovable">
+                <option value="No renovable">No renovable</option>
+                <option value="Renovable">Renovable</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Unidades disponibles (Stock)</label>
+              <input id="stock" type="number" min="0" placeholder="Ej: 15 (vacío = ilimitado)">
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-top:12px">
+            <div>
+              <label class="field-label">Descripción corta</label>
+              <textarea id="descripcion" placeholder="Resumen breve del producto"></textarea>
+            </div>
+            <div>
+              <label class="field-label">Descripción completa</label>
+              <textarea id="descripcionLarga" placeholder="Detalles que verá el cliente"></textarea>
+            </div>
+            <div>
+              <label class="field-label">Características (una por línea)</label>
+              <textarea id="caracteristicas" placeholder="4K Ultra HD&#10;Entrega inmediata&#10;Soporte WhatsApp"></textarea>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)">
+            <div style="display:flex;align-items:center;gap:10px">
+              <label class="switch">
+                <input id="publicado" type="checkbox" checked>
+                <span class="slider"></span>
+              </label>
+              <span style="font-weight:700">Producto activado en la tienda</span>
+            </div>
+
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-secondary" onclick="limpiarForm()">Limpiar</button>
+              <button class="btn" id="btnSaveProd" onclick="guardarProducto()">Guardar producto</button>
+            </div>
+          </div>
+          <p id="prodMsg" style="color:var(--green-ink);font-size:13px;margin:10px 0 0"></p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
+            <h2 style="margin:0">Inventario de productos</h2>
+            <input id="filterAdminProd" placeholder="Buscar producto..." oninput="renderAdminProducts()" style="max-width:260px">
+          </div>
+          <div id="productosList"></div>
+        </div>
+      </section>
+
+      <!-- 3. CATEGORÍAS Y PROMOCIONES VIP -->
+      <section id="secCategorias" class="admin-sec hidden">
+        <div class="section-head">
+          <div>
+            <h1>Categorías y Promociones VIP</h1>
+            <p>Crea tus secciones y configura códigos mensuales para clientes frecuentes.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Agregar o editar categoría</h2>
+          <input id="editCatId" type="hidden">
+          <div class="form-grid">
+            <div>
+              <label class="field-label">Nombre de la categoría *</label>
+              <input id="nuevaCategoria" placeholder="Ej: Streaming, Promociones, Videojuegos...">
+            </div>
+            <div>
+              <label class="field-label">Acceso VIP con código (opcional)</label>
+              <select id="catRequiereCodigo" onchange="toggleCodeInput()">
+                <option value="false">Pública (abierta a todo el mundo)</option>
+                <option value="true">Privada VIP (requiere código mensual)</option>
+              </select>
+            </div>
+            <div id="catCodigoBox" class="hidden">
+              <label class="field-label">Código de acceso para clientes frecuentes</label>
+              <input id="catCodigoAcceso" placeholder="Ej: PROMO2026">
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:14px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <label class="switch">
+                <input id="catActiva" type="checkbox" checked>
+                <span class="slider"></span>
+              </label>
+              <span style="font-weight:700">Categoría visible en la tienda</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-secondary" onclick="limpiarCatForm()">Cancelar</button>
+              <button class="btn" onclick="guardarCategoria()">Guardar categoría</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Tus categorías</h2>
+          <div id="categoriasList"></div>
+        </div>
+      </section>
+
+      <!-- 4. MEDIOS DE PAGO -->
+      <section id="secPagos" class="admin-sec hidden">
+        <div class="section-head">
+          <div>
+            <h1>Medios de Pago (QR y Cuentas)</h1>
+            <p>Configura Nequi, Daviplata o llaves que verán los clientes al pagar en la tienda.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 id="pagoFormTitle">Agregar medio de pago</h2>
+          <input id="editPagoId" type="hidden">
+          <div class="form-grid">
+            <div>
+              <label class="field-label">Plataforma / Banco *</label>
+              <input id="pagoNombre" placeholder="Ej: Nequi, Daviplata, Bancolombia">
+            </div>
+            <div>
+              <label class="field-label">Número de cuenta / Celular / Llave *</label>
+              <input id="pagoNumero" placeholder="Ej: 3205924685">
+            </div>
+            <div>
+              <label class="field-label">Nombre del titular *</label>
+              <input id="pagoTitular" placeholder="Ej: Jheremi Saul Ruiz">
+            </div>
+            <div>
+              <label class="field-label">URL de la imagen del Código QR</label>
+              <input id="pagoQr" placeholder="https://... (enlace directo a tu QR)">
+            </div>
+          </div>
+          <div style="margin-top:12px">
+            <label class="field-label">Instrucciones adicionales (opcional)</label>
+            <input id="pagoInstrucciones" placeholder="Ej: Envía el valor exacto y adjunta la captura sin recortar.">
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-top:14px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <label class="switch">
+                <input id="pagoActivo" type="checkbox" checked>
+                <span class="slider"></span>
+              </label>
+              <span style="font-weight:700">Medio de pago habilitado</span>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-secondary" onclick="limpiarPagoForm()">Limpiar</button>
+              <button class="btn" onclick="guardarMetodoPago()">Guardar medio de pago</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Medios de pago registrados</h2>
+          <div id="metodosPagoList"></div>
+        </div>
+      </section>
+
+      <!-- 5. VENTAS Y ENTREGA DE CUENTAS -->
+      <section id="secVentas" class="admin-sec hidden">
+        <div class="section-head">
+          <div>
+            <h1>Verificación de Pagos y Entrega</h1>
+            <p>1) Verifica el comprobante recibido. 2) Llena los accesos y envíalos en vivo al cliente.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Pedidos en curso (Esperando verificación o entrega)</h2>
+          <div id="solicitudesList"></div>
+        </div>
+
+        <div class="card">
+          <h2>Historial de ventas entregadas</h2>
+          <div id="ventasList"></div>
+        </div>
+      </section>
+
+      <!-- 6. GARANTÍAS -->
+      <section id="secGarantias" class="admin-sec hidden">
+        <div class="section-head">
+          <div>
+            <h1>Gestión de Garantías</h1>
+            <p>Revisa los correos reportados por clientes y actualiza el estado de su ticket.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Tickets de garantía recibidos</h2>
+          <div id="garantiasList"></div>
+        </div>
+      </section>
+
+      <!-- 7. DASHBOARD ANALÍTICO -->
+      <section id="secDashboard" class="admin-sec hidden">
+        <div class="section-head">
+          <div>
+            <h1>Dashboard de Rendimiento</h1>
+            <p>Análisis de plataformas más vendidas, garantías y oportunidades de mejora.</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-top"><span>Total facturado</span><span>💵</span></div>
+            <div class="stat-val" id="dashFacturado">$ 0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top"><span>Ganancia neta</span><span>📈</span></div>
+            <div class="stat-val" id="dashGanancia">$ 0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top"><span>Ticket promedio</span><span>🎯</span></div>
+            <div class="stat-val" id="dashPromedio">$ 0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-top"><span>Tasa de garantías</span><span>🛡</span></div>
+            <div class="stat-val" id="dashTasaGar">0%</div>
+          </div>
+        </div>
+
+        <div class="dash-grid">
+          <div class="card">
+            <h2>🏆 Productos más vendidos</h2>
+            <div id="dashTopVentas"></div>
+          </div>
+          <div class="card">
+            <h2>⚠️ Productos con más garantías</h2>
+            <div id="dashTopGarantias"></div>
+          </div>
+          <div class="card">
+            <h2>🔧 Productos a mejorar / reabastecer</h2>
+            <div id="dashMejorar"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
 <script>
-let PIN='',DATA={};
-function api(params,done){const cb='cb_'+Math.random().toString(36).slice(2);window[cb]=d=>{delete window[cb];script.remove();done(d)};const script=document.createElement('script');script.src=window.STREAMHUB_API+'?'+new URLSearchParams({...params,callback:cb});script.onerror=()=>{document.getElementById('msg').textContent='No se pudo conectar con Google Sheets. Revisa config.js y la URL de Apps Script.';delete window[cb]};document.body.appendChild(script)}
-function login(){PIN=document.getElementById('pin').value;api({action:'login',pin:PIN},r=>{if(r.ok){document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');refresh()}else document.getElementById('msg').textContent='PIN incorrecto'})}
-function refresh(){api({action:'panel',pin:PIN},r=>{if(!r.ok){alert(r.error||'No se pudo cargar');return}DATA=r;const pending=r.solicitudes.filter(x=>x.estado==='PENDIENTE');$('pendientes').textContent=pending.length;$('ventas').textContent=r.pedidos.length;$('ganancia').textContent=money(r.pedidos.reduce((a,x)=>a+(Number(x.ganancia)||0),0));$('solicitudes').innerHTML=pending.map(s=>`<div class="item"><div><b>${esc(s.producto)}</b><br>${esc(s.cliente)} · ${esc(s.telefono)} · ${money(s.precio)}</div><div><input id="prov_${s.id}" placeholder="Proveedor" style="width:140px"><input id="costo_${s.id}" type="number" placeholder="Costo" style="width:110px"><button onclick="procesar('${s.id}','ACEPTADA')">Aceptar venta</button><button class="danger" onclick="procesar('${s.id}','RECHAZADA')">Rechazar</button></div></div>`).join('')||'No hay solicitudes pendientes';renderCats();$('productos').innerHTML=r.productos.map(p=>`<div class="item"><div><b>${esc(p.nombre)}</b> · ${esc(p.categoria)} · ${money(p.precio)}<br><span class="muted">${esc(p.duracion||'Duración no indicada')} · Garantía: ${esc(p.garantia||'No indicada')} · ${String(p.publicado)==='true'?'Publicado':'Oculto'}</span></div><div><button class="secondary" onclick="editarProducto('${p.id}')">Editar</button><button class="danger" onclick="eliminarProducto('${p.id}')">Eliminar</button></div></div>`).join('')||'No hay productos';$('proveedores').innerHTML=r.proveedores.map(p=>`<div class="item">${esc(p.nombre)} — ${esc(p.contacto)}</div>`).join('');$('pedidos').innerHTML=r.pedidos.slice().reverse().map(p=>`<div class="item">${esc(p.fecha)} · ${esc(p.cliente)} · ${esc(p.producto)} · Ganancia ${money(p.ganancia)}</div>`).join('')||'Aún no hay ventas'})}
-function renderCats(){const cats=DATA.categorias||[],sel=$('categoria'),old=sel.value;sel.innerHTML='<option value="">Selecciona una categoría</option>'+cats.map(c=>`<option value="${esc(c.nombre)}">${esc(c.nombre)}</option>`).join('');if(cats.some(c=>c.nombre===old))sel.value=old;$('categorias').innerHTML=cats.map(c=>`<div class="item"><b>${esc(c.nombre)}</b><button class="danger" onclick="eliminarCategoria('${c.id}')">Eliminar</button></div>`).join('')||'<p class="muted">Aún no hay categorías. Agrega una arriba.</p>'}
-function guardarCategoria(){const nombre=$('nuevaCategoria').value.trim();if(!nombre)return alert('Escribe un nombre');api({action:'guardarCategoria',pin:PIN,nombre},r=>{if(!r||!r.ok)return alert((r&&r.error)||'Error al agregar categoría. Actualiza Apps Script.');$('nuevaCategoria').value='';refresh()})}
-function eliminarCategoria(id){if(!confirm('¿Eliminar esta categoría? Solo se puede si no tiene productos asignados.'))return;api({action:'eliminarCategoria',pin:PIN,id},r=>{if(!r||!r.ok){alert((r&&r.error)||'No se pudo eliminar categoría');return}refresh()})}
-function guardarProducto(){if(!$('categoria').value)return alert('Primero crea y selecciona una categoría');const p={action:'guardarProducto',pin:PIN,id:$('editId').value,nombre:$('nombre').value,precio:$('precio').value,precioAnterior:$('precioAnterior').value,imagen:$('imagen').value,descripcion:$('descripcion').value,descripcionLarga:$('descripcionLarga').value,caracteristicas:$('caracteristicas').value,categoria:$('categoria').value,duracion:$('duracion').value,garantia:$('garantia').value,renovable:$('renovable').value,stock:$('stock').value,publicado:String($('publicado').checked)};api(p,r=>{if(!r.ok)return $('prodmsg').textContent=r.error||'No se pudo guardar';$('prodmsg').textContent='Producto guardado correctamente';limpiarForm();refresh()})}
-function editarProducto(id){const p=DATA.productos.find(x=>String(x.id)===String(id));if(!p)return;$('editId').value=p.id;$('formTitle').textContent='Editar producto';['nombre','precio','precioAnterior','imagen','descripcion','descripcionLarga','caracteristicas','duracion','garantia','stock'].forEach(k=>$(k).value=p[k]||'');$('categoria').value=p.categoria||'';$('renovable').value=p.renovable||'No renovable';$('publicado').checked=String(p.publicado)==='true';window.scrollTo({top:0,behavior:'smooth'})}
-function limpiarForm(){['editId','nombre','precio','precioAnterior','imagen','descripcion','descripcionLarga','caracteristicas','duracion','garantia','stock'].forEach(k=>$(k).value='');$('formTitle').textContent='Agregar producto';$('publicado').checked=true;$('renovable').value='No renovable'}
-function eliminarProducto(id){if(!confirm('¿Eliminar este producto de la tienda?'))return;api({action:'eliminarProducto',pin:PIN,id},r=>{if(!r||!r.ok){alert((r&&r.error)||'No se pudo eliminar');return}alert('Producto eliminado correctamente');refresh()})}
-function procesar(id,estado){if(!confirm(estado==='ACEPTADA'?'¿Confirmar esta venta?':'¿Rechazar esta solicitud?'))return;api({action:'solicitud',pin:PIN,id,estado,proveedor:$('prov_'+id)?.value||'',costo:$('costo_'+id)?.value||0},r=>{alert(r.ok?'Solicitud actualizada':r.error||'Error');refresh()})}
-function guardarProveedor(){api({action:'guardarProveedor',pin:PIN,nombre:$('provnombre').value,contacto:$('provcontacto').value},r=>{alert(r.ok?'Proveedor agregado':r.error);refresh()})}
-function $(id){return document.getElementById(id)}function money(n){return new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(n)||0)}function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-setInterval(()=>{if(PIN&&!$('app').classList.contains('hidden'))refresh()},20000);
-</script></body></html>
+const SESSION_KEY = 'streamhub_admin_session';
+const FIFTEEN_DAYS_MS = 15 * 24 * 60 * 60 * 1000;
+let PIN = '';
+let DATA = {};
+let lastPendingIds = new Set();
+let firstLoadDone = false;
+
+function api(params, done) {
+  const cb = 'cb_' + Math.random().toString(36).slice(2);
+  window[cb] = d => {
+    delete window[cb];
+    script.remove();
+    done(d);
+  };
+  const script = document.createElement('script');
+  script.src = window.STREAMHUB_API + '?' + new URLSearchParams({...params, callback: cb});
+  script.onerror = () => {
+    $('loginMsg').textContent = 'Error de conexión con Apps Script. Verifica config.js.';
+    delete window[cb];
+  };
+  document.body.appendChild(script);
+}
+
+/* NOTIFICACIONES EN ANDROID / CHROME */
+function enableNotifications() {
+  if (!('Notification' in window)) {
+    alert('Tu navegador no soporta notificaciones nativas, pero las alertas sonoras están activas.');
+    return;
+  }
+  Notification.requestPermission().then(perm => {
+    if (perm === 'granted') {
+      $('btnNotif').classList.add('active');
+      $('btnNotif').textContent = '🔔 Alertas activas';
+      new Notification('StreamHub Admin', {
+        body: '¡Listo! Recibirás avisos cuando un cliente envíe un comprobante de pago.',
+        icon: 'https://cdn-icons-png.flaticon.com/512/1170/1170678.png'
+      });
+    } else {
+      alert('Permiso denegado. Activa las notificaciones en la configuración de Chrome para este sitio.');
+    }
+  });
+}
+
+function playAlertTone() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.setValueAtTime(1174, ctx.currentTime + 0.15);
+    gain.gain.setValueAtTime(0.25, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.45);
+  } catch (e) {}
+}
+
+function notifyNewOrder(sol) {
+  playAlertTone();
+  if (navigator.vibrate) navigator.vibrate([250, 100, 250]);
+  if ('Notification' in window && Notification.permission === 'granted') {
+    new Notification('💰 Nuevo pago por verificar - StreamHub', {
+      body: `${sol.cliente} envió comprobante por ${money(sol.precio)} (${sol.producto})`
+    });
+  }
+}
+
+/* SESIÓN DE 15 DÍAS */
+function checkSavedSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (!raw) return false;
+    const sess = JSON.parse(raw);
+    if (sess && sess.pin && Date.now() < sess.expiresAt) {
+      PIN = sess.pin;
+      $('loginScreen').classList.add('hidden');
+      $('appShell').classList.remove('hidden');
+      if ('Notification' in window && Notification.permission === 'granted') {
+        $('btnNotif').classList.add('active');
+        $('btnNotif').textContent = '🔔 Alertas activas';
+      }
+      refresh();
+      return true;
+    }
+    localStorage.removeItem(SESSION_KEY);
+  } catch (e) {}
+  return false;
+}
+
+function login() {
+  const val = $('pinInput').value.trim();
+  if (!val) return;
+  $('loginMsg').textContent = 'Verificando...';
+  api({action: 'login', pin: val}, r => {
+    if (r && r.ok) {
+      PIN = val;
+      localStorage.setItem(SESSION_KEY, JSON.stringify({
+        pin: PIN,
+        expiresAt: Date.now() + FIFTEEN_DAYS_MS
+      }));
+      $('loginMsg').textContent = '';
+      $('loginScreen').classList.add('hidden');
+      $('appShell').classList.remove('hidden');
+      refresh();
+    } else {
+      $('loginMsg').textContent = 'PIN incorrecto';
+    }
+  });
+}
+
+function logout() {
+  localStorage.removeItem(SESSION_KEY);
+  PIN = '';
+  location.reload();
+}
+
+/* NAVEGACIÓN */
+function showSection(secId, btn) {
+  document.querySelectorAll('.admin-sec').forEach(s => s.classList.add('hidden'));
+  $(secId).classList.remove('hidden');
+  document.querySelectorAll('.sidebar .nav-item').forEach(b => b.classList.remove('active'));
+  if (btn) {
+    btn.classList.add('active');
+    $('topSectionTitle').textContent = btn.querySelector('.nav-item-left').textContent.trim();
+  }
+  toggleDrawer(false);
+}
+
+function toggleDrawer(open) {
+  $('sidebar').classList.toggle('open', open);
+  $('drawerBackdrop').classList.toggle('open', open);
+}
+
+/* CARGA DE DATOS */
+function refresh(manual = false) {
+  if (!PIN) return;
+  api({action: 'panel', pin: PIN}, r => {
+    if (!r || !r.ok) {
+      if (manual) alert((r && r.error) || 'No se pudo actualizar');
+      return;
+    }
+    DATA = r;
+
+    // Detectar nuevos pedidos pendientes para notificar en Android
+    const pendientes = (r.solicitudes || []).filter(s => s.estado === 'PENDIENTE');
+    if (firstLoadDone) {
+      pendientes.forEach(s => {
+        if (!lastPendingIds.has(String(s.id))) notifyNewOrder(s);
+      });
+    }
+    lastPendingIds = new Set(pendientes.map(s => String(s.id)));
+    firstLoadDone = true;
+
+    renderInicio();
+    renderCategories();
+    renderMetodosPago();
+    renderAdminProducts();
+    renderVentas();
+    renderGarantias();
+    renderDashboard();
+  });
+}
+
+function renderInicio() {
+  const vivos = DATA.metricasVivo || {sesionesActivas: 0, carritosActivos: 0};
+  const pedidos = DATA.pedidos || [];
+  const solicitudes = DATA.solicitudes || [];
+  const activos = solicitudes.filter(s => s.estado === 'PENDIENTE' || s.estado === 'PAGO_VERIFICADO');
+  const pendientesPago = solicitudes.filter(s => s.estado === 'PENDIENTE');
+  const facturado = pedidos.reduce((a, x) => a + (Number(x.precio) || 0), 0);
+  const ganancia = pedidos.reduce((a, x) => a + (Number(x.ganancia) || 0), 0);
+
+  $('statSesiones').textContent = vivos.sesionesActivas || 0;
+  $('statCarritos').textContent = vivos.carritosActivos || 0;
+  $('statPedidos').textContent = pedidos.length + activos.length;
+  $('statPendientesSub').textContent = `${pendientesPago.length} esperando verificación`;
+  $('statFacturado').textContent = money(facturado);
+  $('statGananciaSub').textContent = `Ganancia neta: ${money(ganancia)}`;
+
+  const alertBox = $('livePaymentAlert');
+  if (activos.length > 0) {
+    alertBox.classList.remove('hidden');
+    $('liveAlertText').textContent = `Tienes ${activos.length} pedido(s) en curso (${pendientesPago.length} por verificar pago).`;
+  } else {
+    alertBox.classList.add('hidden');
+  }
+
+  const bPed = $('badgePedidos');
+  bPed.textContent = activos.length;
+  bPed.classList.toggle('hidden', activos.length === 0);
+
+  const ultimos = solicitudes.slice().reverse().slice(0, 6);
+  $('inicioUltimosPedidos').innerHTML = ultimos.map(s => `
+    <div class="list-row">
+      <div>
+        <strong>${esc(s.cliente)}</strong> <span style="color:var(--muted)">(${esc(s.telefono)})</span><br>
+        <span style="font-size:12.5px;color:var(--muted)">${esc(s.producto)} · <b>${money(s.precio)}</b> ${s.metodoPago ? `· ${esc(s.metodoPago)}` : ''}</span>
+      </div>
+      <span class="pill ${s.estado === 'ENTREGADA' ? 'pill-green' : (s.estado === 'RECHAZADA' ? 'pill-red' : 'pill-amber')}">${esc(s.estado)}</span>
+    </div>
+  `).join('') || '<p style="color:var(--muted)">Aún no hay pedidos registrados.</p>';
+}
+
+/* PRODUCTOS */
+function renderAdminProducts() {
+  const q = ($('filterAdminProd')?.value || '').trim().toLowerCase();
+  const prods = (DATA.productos || []).filter(p =>
+    !q || (String(p.nombre) + ' ' + String(p.categoria)).toLowerCase().includes(q)
+  );
+
+  $('productosList').innerHTML = prods.map(p => {
+    const active = String(p.publicado) === 'true';
+    const stockTxt = (p.stock === '' || p.stock === undefined) ? 'Ilimitado' : `${p.stock} uds`;
+    return `
+      <div class="list-row">
+        <div class="prod-row-left">
+          ${p.imagen ? `<img class="prod-thumb" src="${esc(p.imagen)}">` : '<div class="prod-thumb" style="display:grid;place-items:center">▶</div>'}
+          <div>
+            <strong>${esc(p.nombre)}</strong>
+            <span class="pill ${active ? 'pill-green' : 'pill-red'}" style="margin-left:6px">${active ? 'Activo' : 'Desactivado'}</span><br>
+            <span style="font-size:12px;color:var(--muted)">
+              ${esc(p.categoria)} · <b>${money(p.precio)}</b> · ${esc(p.duracion || 'Sin duración')} · Stock: ${stockTxt}
+            </span>
+          </div>
+        </div>
+
+        <div class="row-actions">
+          <label class="switch" title="Activar o desactivar producto">
+            <input type="checkbox" ${active ? 'checked' : ''} onchange="toggleProducto('${p.id}', this.checked)">
+            <span class="slider"></span>
+          </label>
+          <button class="btn btn-secondary btn-sm" onclick="editarProducto('${p.id}')">Editar</button>
+          <button class="btn btn-danger btn-sm" onclick="eliminarProducto('${p.id}')">Eliminar</button>
+        </div>
+      </div>
+    `;
+  }).join('') || '<p style="color:var(--muted)">No hay productos para mostrar.</p>';
+}
+
+function toggleProducto(id, checked) {
+  api({action: 'toggleProducto', pin: PIN, id, publicado: String(checked)}, r => {
+    if (!r || !r.ok) {
+      alert((r && r.error) || 'No se pudo cambiar el estado');
+      refresh();
+      return;
+    }
+    const p = (DATA.productos || []).find(x => String(x.id) === String(id));
+    if (p) p.publicado = String(checked);
+    renderAdminProducts();
+  });
+}
+
+function guardarProducto() {
+  if (!$('categoria').value) return alert('Primero crea y selecciona una categoría');
+  const btn = $('btnSaveProd');
+  btn.disabled = true;
+  btn.textContent = 'Guardando...';
+
+  const payload = {
+    action: 'guardarProducto',
+    pin: PIN,
+    id: $('editId').value,
+    nombre: $('nombre').value,
+    categoria: $('categoria').value,
+    precio: $('precio').value,
+    precioAnterior: $('precioAnterior').value,
+    imagen: $('imagen').value,
+    duracion: $('duracion').value,
+    tipo: $('tipo').value,
+    garantia: $('garantia').value,
+    renovable: $('renovable').value,
+    stock: $('stock').value,
+    descripcion: $('descripcion').value,
+    descripcionLarga: $('descripcionLarga').value,
+    caracteristicas: $('caracteristicas').value,
+    publicado: String($('publicado').checked)
+  };
+
+  api(payload, r => {
+    btn.disabled = false;
+    btn.textContent = 'Guardar producto';
+    if (!r || !r.ok) return alert((r && r.error) || 'Error al guardar producto');
+    $('prodMsg').textContent = '✓ Producto guardado correctamente';
+    setTimeout(() => $('prodMsg').textContent = '', 3500);
+    limpiarForm();
+    refresh();
+  });
+}
+
+function editarProducto(id) {
+  const p = (DATA.productos || []).find(x => String(x.id) === String(id));
+  if (!p) return;
+  $('editId').value = p.id;
+  $('formTitle').textContent = 'Editar producto';
+  ['nombre', 'precio', 'precioAnterior', 'imagen', 'duracion', 'garantia', 'stock', 'descripcion', 'descripcionLarga', 'caracteristicas'].forEach(k => {
+    $(k).value = p[k] !== undefined ? p[k] : '';
+  });
+  $('categoria').value = p.categoria || '';
+  $('tipo').value = p.tipo || 'Pantalla';
+  $('renovable').value = p.renovable || 'No renovable';
+  $('publicado').checked = String(p.publicado) === 'true';
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function limpiarForm() {
+  ['editId', 'nombre', 'precio', 'precioAnterior', 'imagen', 'duracion', 'garantia', 'stock', 'descripcion', 'descripcionLarga', 'caracteristicas'].forEach(k => $(k).value = '');
+  $('formTitle').textContent = 'Agregar producto';
+  $('tipo').value = 'Pantalla';
+  $('renovable').value = 'No renovable';
+  $('publicado').checked = true;
+}
+
+function eliminarProducto(id) {
+  if (!confirm('¿Eliminar este producto definitivamente?')) return;
+  api({action: 'eliminarProducto', pin: PIN, id}, r => {
+    if (!r || !r.ok) return alert((r && r.error) || 'No se pudo eliminar');
+    refresh();
+  });
+}
+
+/* CATEGORÍAS Y PROMOCIONES VIP */
+function toggleCodeInput() {
+  $('catCodigoBox').classList.toggle('hidden', $('catRequiereCodigo').value !== 'true');
+}
+
+function renderCategories() {
+  const cats = DATA.categorias || [];
+  const sel = $('categoria');
+  const old = sel.value;
+  sel.innerHTML = '<option value="">Selecciona una categoría</option>' +
+    cats.map(c => `<option value="${esc(c.nombre)}">${esc(c.nombre)}</option>`).join('');
+  if (cats.some(c => c.nombre === old)) sel.value = old;
+
+  $('categoriasList').innerHTML = cats.map(c => {
+    const active = c.activa === '' || String(c.activa) === 'true';
+    const isVip = String(c.requiereCodigo) === 'true';
+    return `
+      <div class="list-row">
+        <div>
+          <strong>${esc(c.nombre)}</strong>
+          ${isVip ? `<span class="pill pill-amber" style="margin-left:6px">🔒 VIP · Código: ${esc(c.codigoAcceso || 'Sin código')}</span>` : '<span class="pill pill-green" style="margin-left:6px">Pública</span>'}
+          <span class="pill ${active ? 'pill-green' : 'pill-red'}" style="margin-left:4px">${active ? 'Visible' : 'Oculta'}</span>
+        </div>
+        <div class="row-actions">
+          <label class="switch">
+            <input type="checkbox" ${active ? 'checked' : ''} onchange="toggleCategoria('${c.id}', this.checked)">
+            <span class="slider"></span>
+          </label>
+          <button class="btn btn-secondary btn-sm" onclick="editarCategoria('${c.id}')">Editar / Código</button>
+          <button class="btn btn-danger btn-sm" onclick="eliminarCategoria('${c.id}')">Eliminar</button>
+        </div>
+      </div>
+    `;
+  }).join('') || '<p style="color:var(--muted)">Aún no hay categorías creadas.</p>';
+}
+
+function guardarCategoria() {
+  const nombre = $('nuevaCategoria').value.trim();
+  if (!nombre) return alert('Escribe el nombre de la categoría');
+  const requiereCodigo = $('catRequiereCodigo').value;
+  const codigoAcceso = $('catCodigoAcceso').value.trim();
+  if (requiereCodigo === 'true' && !codigoAcceso) return alert('Escribe el código de acceso para los clientes frecuentes');
+
+  api({
+    action: 'guardarCategoria',
+    pin: PIN,
+    id: $('editCatId').value,
+    nombre,
+    activa: String($('catActiva').checked),
+    requiereCodigo,
+    codigoAcceso
+  }, r => {
+    if (!r || !r.ok) return alert((r && r.error) || 'No se pudo guardar la categoría');
+    limpiarCatForm();
+    refresh();
+  });
+}
+
+function toggleCategoria(id, checked) {
+  const c = (DATA.categorias || []).find(x => String(x.id) === String(id));
+  if (!c) return;
+  api({
+    action: 'guardarCategoria',
+    pin: PIN,
+    id: c.id,
+    nombre: c.nombre,
+    activa: String(checked),
+    requiereCodigo: String(c.requiereCodigo || 'false'),
+    codigoAcceso: c.codigoAcceso || ''
+  }, r => {
+    if (!r || !r.ok) alert((r && r.error) || 'Error');
+    refresh();
+  });
+}
+
+function editarCategoria(id) {
+  const c = (DATA.categorias || []).find(x => String(x.id) === String(id));
+  if (!c) return;
+  $('editCatId').value = c.id;
+  $('nuevaCategoria').value = c.nombre;
+  $('catRequiereCodigo').value = String(c.requiereCodigo) === 'true' ? 'true' : 'false';
+  $('catCodigoAcceso').value = c.codigoAcceso || '';
+  $('catActiva').checked = c.activa === '' || String(c.activa) === 'true';
+  toggleCodeInput();
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function limpiarCatForm() {
+  $('editCatId').value = '';
+  $('nuevaCategoria').value = '';
+  $('catRequiereCodigo').value = 'false';
+  $('catCodigoAcceso').value = '';
+  $('catActiva').checked = true;
+  toggleCodeInput();
+}
+
+function eliminarCategoria(id) {
+  if (!confirm('¿Eliminar esta categoría?')) return;
+  api({action: 'eliminarCategoria', pin: PIN, id}, r => {
+    if (!r || !r.ok) return alert((r && r.error) || 'No se pudo eliminar');
+    refresh();
+  });
+}
+
+/* MEDIOS DE PAGO */
+function renderMetodosPago() {
+  const list = DATA.metodosPago || [];
+  $('metodosPagoList').innerHTML = list.map(m => {
+    const active = String(m.activo) === 'true';
+    return `
+      <div class="list-row">
+        <div class="prod-row-left">
+          ${m.qrImagen ? `<img class="prod-thumb" src="${esc(m.qrImagen)}" style="cursor:pointer" onclick="verComprobante('${esc(m.qrImagen)}')">` : '<div class="prod-thumb" style="display:grid;place-items:center">QR</div>'}
+          <div>
+            <strong>${esc(m.nombre)}</strong>
+            <span class="pill ${active ? 'pill-green' : 'pill-red'}" style="margin-left:6px">${active ? 'Activo' : 'Inactivo'}</span><br>
+            <span style="font-size:12.5px;color:var(--muted)">Cuenta: <b>${esc(m.numeroCuenta)}</b> · Titular: ${esc(m.titular || 'No indicado')}</span>
+          </div>
+        </div>
+        <div class="row-actions">
+          <label class="switch">
+            <input type="checkbox" ${active ? 'checked' : ''} onchange="toggleMetodoPago('${m.id}', this.checked)">
+            <span class="slider"></span>
+          </label>
+          <button class="btn btn-secondary btn-sm" onclick="editarMetodoPago('${m.id}')">Editar</button>
+          <button class="btn btn-danger btn-sm" onclick="eliminarMetodoPago('${m.id}')">Eliminar</button>
+        </div>
+      </div>
+    `;
+  }).join('') || '<p style="color:var(--muted)">Aún no has agregado medios de pago (Nequi, Daviplata, QR...).</p>';
+}
+
+function guardarMetodoPago() {
+  const nombre = $('pagoNombre').value.trim();
+  const numeroCuenta = $('pagoNumero').value.trim();
+  if (!nombre || !numeroCuenta) return alert('Completa el nombre de la plataforma y el número de cuenta');
+
+  api({
+    action: 'guardarMetodoPago',
+    pin: PIN,
+    id: $('editPagoId').value,
+    nombre,
+    numeroCuenta,
+    titular: $('pagoTitular').value.trim(),
+    qrImagen: $('pagoQr').value.trim(),
+    instrucciones: $('pagoInstrucciones').value.trim(),
+    activo: String($('pagoActivo').checked)
+  }, r => {
+    if (!r || !r.ok) return alert((r && r.error) || 'No se pudo guardar');
+    limpiarPagoForm();
+    refresh();
+  });
+}
+
+function toggleMetodoPago(id, checked) {
+  const m = (DATA.metodosPago || []).find(x => String(x.id) === String(id));
+  if (!m) return;
+  api({
+    action: 'guardarMetodoPago',
+    pin: PIN,
+    id: m.id,
+    nombre: m.nombre,
+    numeroCuenta: m.numeroCuenta,
+    titular: m.titular || '',
+    qrImagen: m.qrImagen || '',
+    instrucciones: m.instrucciones || '',
+    activo: String(checked)
+  }, r => {
+    if (!r || !r.ok) alert((r && r.error) || 'Error');
+    refresh();
+  });
+}
+
+function editarMetodoPago(id) {
+  const m = (DATA.metodosPago || []).find(x => String(x.id) === String(id));
+  if (!m) return;
+  $('editPagoId').value = m.id;
+  $('pagoFormTitle').textContent = 'Editar medio de pago';
+  $('pagoNombre').value = m.nombre || '';
+  $('pagoNumero').value = m.numeroCuenta || '';
+  $('pagoTitular').value = m.titular || '';
+  $('pagoQr').value = m.qrImagen || '';
+  $('pagoInstrucciones').value = m.instrucciones || '';
+  $('pagoActivo').checked = String(m.activo) === 'true';
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function limpiarPagoForm() {
+  ['editPagoId', 'pagoNombre', 'pagoNumero', 'pagoTitular', 'pagoQr', 'pagoInstrucciones'].forEach(k => $(k).value = '');
+  $('pagoFormTitle').textContent = 'Agregar medio de pago';
+  $('pagoActivo').checked = true;
+}
+
+function eliminarMetodoPago(id) {
+  if (!confirm('¿Eliminar este medio de pago?')) return;
+  api({action: 'eliminarMetodoPago', pin: PIN, id}, r => {
+    if (!r || !r.ok) return alert((r && r.error) || 'No se pudo eliminar');
+    refresh();
+  });
+}
+
+/* VENTAS, VERIFICACIÓN DE PAGO Y ENTREGA DE CREDENCIALES */
+function verComprobante(url) {
+  $('receiptPreviewImg').src = url;
+  $('receiptModal').classList.add('show');
+}
+
+function renderVentas() {
+  const enCurso = (DATA.solicitudes || []).filter(s => s.estado === 'PENDIENTE' || s.estado === 'PAGO_VERIFICADO').reverse();
+
+  $('solicitudesList').innerHTML = enCurso.map(s => {
+    const isVerified = s.estado === 'PAGO_VERIFICADO';
+    return `
+      <div class="order-card ${isVerified ? 'verified' : ''}">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+              <strong style="font-size:15px">${esc(s.cliente)}</strong>
+              <span class="pill ${isVerified ? 'pill-green' : 'pill-amber'}">
+                ${isVerified ? '✓ Pago verificado · Listo para entregar' : '⏳ Esperando verificación de pago'}
+              </span>
+            </div>
+            <div style="font-size:13px;line-height:1.6">
+              <b>Producto:</b> ${esc(s.producto)} · <strong style="color:var(--accent)">${money(s.precio)}</strong><br>
+              <b>Medio de pago:</b> ${esc(s.metodoPago || 'No indicado')} · <b>Envía a nombre de:</b> <span style="color:var(--accent)">${esc(s.titularEnvio || 'No indicado')}</span><br>
+              <b>WhatsApp:</b> <a href="https://wa.me/${esc(String(s.telefono).replace(/\D/g,''))}" target="_blank" style="color:var(--green-ink);text-decoration:none">${esc(s.telefono)}</a> · <span style="color:var(--muted);font-size:11.5px">${formatDate(s.fecha)}</span>
+            </div>
+          </div>
+
+          <div class="row-actions">
+            ${s.comprobanteUrl ? `<button class="btn btn-secondary btn-sm" onclick="verComprobante('${esc(s.comprobanteUrl)}')">🖼 Ver comprobante</button>` : ''}
+            ${!isVerified ? `
+              <button class="btn btn-success btn-sm" onclick="cambiarEstadoPago('${s.id}','PAGO_VERIFICADO')">✓ Pago verificado</button>
+              <button class="btn btn-danger btn-sm" onclick="cambiarEstadoPago('${s.id}','RECHAZADA')">✕ Pago rechazado</button>
+            ` : ''}
+          </div>
+        </div>
+
+        <!-- PASO 2: FORMULARIO DE ENTREGA DE CREDENCIALES (SE ACTIVA AL VERIFICAR PAGO) -->
+        ${isVerified ? `
+          <div class="delivery-box">
+            <div style="font-weight:800;font-size:13px;color:var(--green-ink);margin-bottom:10px">
+              🔑 Ingresa los datos de la cuenta para enviárselos al cliente en vivo:
+            </div>
+            <div class="form-grid">
+              <div>
+                <label class="field-label">Correo / Usuario de la cuenta *</label>
+                <input id="delCorreo_${s.id}" placeholder="ej: cuenta@gmail.com">
+              </div>
+              <div>
+                <label class="field-label">Contraseña *</label>
+                <input id="delPass_${s.id}" placeholder="ej: Stream2026*">
+              </div>
+              <div>
+                <label class="field-label">Perfil asignado</label>
+                <input id="delPerfil_${s.id}" placeholder="ej: Perfil 2 / Kids">
+              </div>
+              <div>
+                <label class="field-label">PIN del perfil (si tiene)</label>
+                <input id="delPin_${s.id}" placeholder="ej: 1234 (opcional)">
+              </div>
+              <div>
+                <label class="field-label">Fecha de vencimiento</label>
+                <input id="delVence_${s.id}" placeholder="ej: 29 Dic 2026">
+              </div>
+              <div>
+                <label class="field-label">Costo proveedor (para tu ganancia)</label>
+                <input id="delCosto_${s.id}" type="number" placeholder="ej: 4000">
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+              <input id="delNota_${s.id}" placeholder="Nota adicional (opcional, ej: No cambiar contraseña)" style="flex:1;min-width:220px">
+              <button class="btn" id="btnEntregar_${s.id}" onclick="enviarCuentaCliente('${s.id}')">🚀 Enviar cuenta al cliente</button>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }).join('') || '<p style="color:var(--muted)">No hay pagos pendientes por verificar en este momento.</p>';
+
+  const ventas = (DATA.pedidos || []).slice().reverse();
+  $('ventasList').innerHTML = ventas.map(v => `
+    <div class="list-row">
+      <div>
+        <strong>${esc(v.cliente)}</strong> · <span style="color:var(--muted)">${esc(v.telefono)}</span><br>
+        <span style="font-size:12.5px;color:var(--muted)">${esc(v.producto)} · Venta: <b>${money(v.precio)}</b> · Ganancia: <b style="color:var(--green-ink)">${money(v.ganancia)}</b></span>
+      </div>
+      <span style="font-size:11.5px;color:var(--muted)">${formatDate(v.fecha)}</span>
+    </div>
+  `).join('') || '<p style="color:var(--muted)">Aún no hay ventas entregadas.</p>';
+}
+
+function cambiarEstadoPago(id, estado) {
+  const msg = estado === 'PAGO_VERIFICADO'
+    ? '¿Confirmar que el pago llegó correctamente? Al cliente le aparecerá "Pago verificado, espera un momento".'
+    : '¿Rechazar este pago?';
+  if (!confirm(msg)) return;
+  api({action: 'verificarPago', pin: PIN, id, estado}, r => {
+    if (!r || !r.ok) return alert((r && r.error) || 'Error al actualizar pago');
+    refresh();
+  });
+}
+
+function enviarCuentaCliente(id) {
+  const correo = $('delCorreo_' + id).value.trim();
+  const contrasena = $('delPass_' + id).value.trim();
+  if (!correo || !contrasena) return alert('Escribe el correo y la contraseña de la cuenta');
+
+  const btn = $('btnEntregar_' + id);
+  btn.disabled = true;
+  btn.textContent = 'Enviando...';
+
+  api({
+    action: 'entregarCuenta',
+    pin: PIN,
+    id,
+    correo,
+    contrasena,
+    perfil: $('delPerfil_' + id).value.trim(),
+    pinPerfil: $('delPin_' + id).value.trim(),
+    vence: $('delVence_' + id).value.trim(),
+    nota: $('delNota_' + id).value.trim(),
+    costo: $('delCosto_' + id).value || 0
+  }, r => {
+    btn.disabled = false;
+    btn.textContent = '🚀 Enviar cuenta al cliente';
+    if (!r || !r.ok) return alert((r && r.error) || 'No se pudo enviar la cuenta');
+    alert('✓ ¡Cuenta entregada al cliente y venta facturada!');
+    refresh();
+  });
+}
+
+/* GARANTÍAS */
+function renderGarantias() {
+  const gars = (DATA.garantias || []).slice().reverse();
+  const pendientes = gars.filter(g => g.estado === 'PENDIENTE' || g.estado === 'EN REVISIÓN');
+  const bGar = $('badgeGarantias');
+  bGar.textContent = pendientes.length;
+  bGar.classList.toggle('hidden', pendientes.length === 0);
+
+  $('garantiasList').innerHTML = gars.map(g => `
+    <div class="list-row" style="align-items:flex-start">
+      <div style="flex:1;min-width:250px">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+          <strong style="color:var(--accent)">${esc(g.codigo)}</strong>
+          <span class="pill ${g.estado === 'RESUELTA' ? 'pill-green' : (g.estado === 'RECHAZADA' ? 'pill-red' : 'pill-amber')}">${esc(g.estado)}</span>
+          <span style="font-size:11.5px;color:var(--muted)">${formatDate(g.fecha)}</span>
+        </div>
+        <div style="font-size:13px;line-height:1.5">
+          <b>Correo cuenta:</b> <span style="color:var(--accent)">${esc(g.correoCuenta)}</span><br>
+          <b>Cliente:</b> ${esc(g.cliente)} ${g.telefono ? `(${esc(g.telefono)})` : ''}<br>
+          <b>Fallo reportado:</b> ${esc(g.problema)}
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:6px;min-width:240px">
+        <select id="garEst_${g.id}" style="padding:8px 10px">
+          <option value="PENDIENTE" ${g.estado === 'PENDIENTE' ? 'selected' : ''}>PENDIENTE</option>
+          <option value="EN REVISIÓN" ${g.estado === 'EN REVISIÓN' ? 'selected' : ''}>EN REVISIÓN</option>
+          <option value="RESUELTA" ${g.estado === 'RESUELTA' ? 'selected' : ''}>RESUELTA (Entregada)</option>
+          <option value="RECHAZADA" ${g.estado === 'RECHAZADA' ? 'selected' : ''}>RECHAZADA</option>
+        </select>
+        <input id="garResp_${g.id}" value="${esc(g.respuesta || '')}" placeholder="Respuesta o nuevos datos para el cliente" style="padding:8px 10px">
+        <button class="btn btn-sm" onclick="guardarGarantia('${g.id}')">Actualizar garantía</button>
+      </div>
+    </div>
+  `).join('') || '<p style="color:var(--muted)">No hay garantías reportadas.</p>';
+}
+
+function guardarGarantia(id) {
+  api({
+    action: 'actualizarGarantia',
+    pin: PIN,
+    id,
+    estado: $('garEst_' + id).value,
+    respuesta: $('garResp_' + id).value
+  }, r => {
+    if (!r || !r.ok) return alert((r && r.error) || 'Error al actualizar');
+    alert('✓ Garantía actualizada');
+    refresh();
+  });
+}
+
+/* DASHBOARD ANALÍTICO */
+function renderDashboard() {
+  const pedidos = DATA.pedidos || [];
+  const garantias = DATA.garantias || [];
+  const productos = DATA.productos || [];
+
+  const facturado = pedidos.reduce((a, x) => a + (Number(x.precio) || 0), 0);
+  const ganancia = pedidos.reduce((a, x) => a + (Number(x.ganancia) || 0), 0);
+  const promedio = pedidos.length ? Math.round(facturado / pedidos.length) : 0;
+  const tasaGar = pedidos.length ? ((garantias.length / pedidos.length) * 100).toFixed(1) : '0';
+
+  $('dashFacturado').textContent = money(facturado);
+  $('dashGanancia').textContent = money(ganancia);
+  $('dashPromedio').textContent = money(promedio);
+  $('dashTasaGar').textContent = tasaGar + '%';
+
+  const mapVentas = {};
+  pedidos.forEach(p => {
+    const cleanName = String(p.producto || '').replace(/\s*x\d+$/i, '').trim();
+    if (!cleanName) return;
+    if (!mapVentas[cleanName]) mapVentas[cleanName] = {qty: 0, total: 0};
+    mapVentas[cleanName].qty += 1;
+    mapVentas[cleanName].total += Number(p.precio) || 0;
+  });
+  const topVentas = Object.entries(mapVentas).sort((a, b) => b[1].qty - a[1].qty).slice(0, 5);
+  $('dashTopVentas').innerHTML = topVentas.map(([name, info], i) => `
+    <div class="rank-item">
+      <span><b>#${i + 1}</b> ${esc(name)}</span>
+      <span class="pill pill-green">${info.qty} ventas · ${money(info.total)}</span>
+    </div>
+  `).join('') || '<p style="color:var(--muted)">Sin datos suficientes aún.</p>';
+
+  const mapGar = {};
+  garantias.forEach(g => {
+    const key = String(g.correoCuenta || 'Sin correo').split('@')[1] || g.correoCuenta;
+    mapGar[key] = (mapGar[key] || 0) + 1;
+  });
+  const topGar = Object.entries(mapGar).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  $('dashTopGarantias').innerHTML = topGar.map(([k, count]) => `
+    <div class="rank-item">
+      <span>Dominio / Cuenta: <b>${esc(k)}</b></span>
+      <span class="pill pill-amber">${count} reporte${count === 1 ? '' : 's'}</span>
+    </div>
+  `).join('') || '<p style="color:var(--muted)">¡Excelente! Sin incidencias de garantía.</p>';
+
+  const mejorar = productos.filter(p => (p.stock !== '' && Number(p.stock) <= 3) || !p.imagen || !p.descripcion);
+  $('dashMejorar').innerHTML = mejorar.slice(0, 6).map(p => {
+    let motivo = 'Bajo stock (' + p.stock + ')';
+    if (!p.imagen) motivo = 'Falta imagen';
+    else if (!p.descripcion) motivo = 'Falta descripción';
+    return `
+      <div class="rank-item">
+        <span>${esc(p.nombre)}</span>
+        <span class="pill pill-red">${motivo}</span>
+      </div>
+    `;
+  }).join('') || '<p style="color:var(--muted)">Todo tu catálogo está completo y con buen stock.</p>';
+}
+
+/* HELPERS */
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  const isLight = document.body.classList.contains('light');
+  localStorage.setItem('streamhub_admin_theme', isLight ? 'light' : 'dark');
+  $('themeBtn').textContent = isLight ? '☾' : '☀';
+}
+function $(id) { return document.getElementById(id); }
+function money(n) { return '$ ' + (Number(n) || 0).toLocaleString('es-CO'); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function formatDate(d) {
+  if (!d) return '';
+  const dt = new Date(d);
+  return isNaN(dt) ? String(d) : dt.toLocaleDateString('es-CO', {day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'});
+}
+
+if (localStorage.getItem('streamhub_admin_theme') === 'light') {
+  document.body.classList.add('light');
+  $('themeBtn').textContent = '☾';
+}
+
+if (!checkSavedSession()) {
+  $('pinInput').focus();
+}
+
+setInterval(() => {
+  if (PIN && !$('appShell').classList.contains('hidden')) refresh();
+}, 15000);
+</script>
+</body>
+</html>
