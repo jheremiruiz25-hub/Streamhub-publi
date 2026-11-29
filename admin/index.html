@@ -75,9 +75,54 @@ body { margin: 0; background: var(--bg); color: var(--ink); font-family: 'Plus J
 .notif-btn.active { border-color: rgba(16,185,129,.4); color: var(--green-ink); background: var(--green-bg); }
 
 .content { max-width: 1280px; width: 100%; margin: 0 auto; padding: 24px; }
-.section-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+.section-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
 .section-head h1 { margin: 0; font-size: 24px; font-weight: 800; }
 .section-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+
+/* BARRA DE FILTROS DE FECHA */
+.date-filter-bar {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.filter-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.filter-pill {
+  padding: 7px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--soft);
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .15s;
+}
+.filter-pill:hover { color: var(--ink); }
+.filter-pill.active {
+  background: var(--grad);
+  color: #ffffff;
+  border-color: transparent;
+}
+.custom-date-inputs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.custom-date-inputs input[type="date"] {
+  width: auto;
+  padding: 6px 10px;
+  font-size: 12.5px;
+  border-radius: 9px;
+}
 
 .live-alert {
   background: linear-gradient(90deg, rgba(0,212,255,.16), rgba(147,51,234,.1));
@@ -125,6 +170,7 @@ textarea { min-height: 82px; resize: vertical; }
 .list-row:first-of-type { border-top: 0; padding-top: 4px; }
 .prod-row-left { display: flex; align-items: center; gap: 12px; min-width: 240px; flex: 1; }
 .prod-thumb { width: 50px; height: 50px; border-radius: 12px; object-fit: cover; background: var(--soft); border: 1px solid var(--line); flex-shrink: 0; }
+.pay-icon-thumb { width: 44px; height: 44px; border-radius: 11px; object-fit: contain; background: #ffffff; padding: 4px; border: 1px solid var(--line); flex-shrink: 0; }
 .row-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
 .order-card { border: 1px solid var(--line); background: var(--soft); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
@@ -284,35 +330,52 @@ textarea { min-height: 82px; resize: vertical; }
       <!-- 1. INICIO -->
       <section id="secInicio" class="admin-sec">
         <div class="section-head">
-          <div><h1>Resumen en vivo</h1><p>Actividad actual de tu tienda y métricas generales.</p></div>
+          <div><h1>Resumen en vivo</h1><p>Actividad actual de tu tienda y métricas por período.</p></div>
           <button class="btn" onclick="openNewProductForm()">+ Agregar producto</button>
+        </div>
+
+        <!-- FILTRO DE FECHAS -->
+        <div class="date-filter-bar">
+          <div class="filter-pills">
+            <span style="font-size:12px;font-weight:700;color:var(--muted);margin-right:4px">📅 Período:</span>
+            <button type="button" class="filter-pill" data-range="today" onclick="setDateFilter('today')">Hoy</button>
+            <button type="button" class="filter-pill" data-range="7d" onclick="setDateFilter('7d')">Últimos 7 días</button>
+            <button type="button" class="filter-pill" data-range="30d" onclick="setDateFilter('30d')">Último mes</button>
+            <button type="button" class="filter-pill active" data-range="all" onclick="setDateFilter('all')">Todo el historial</button>
+            <button type="button" class="filter-pill" data-range="custom" onclick="setDateFilter('custom')">Personalizado</button>
+          </div>
+          <div id="customDateInputsInicio" class="custom-date-inputs hidden">
+            <input type="date" id="dateFromInicio" onchange="syncCustomDates('inicio')">
+            <span style="color:var(--muted);font-size:12px">hasta</span>
+            <input type="date" id="dateToInicio" onchange="syncCustomDates('inicio')">
+          </div>
         </div>
 
         <div class="stats-grid">
           <div class="stat-card">
-            <div class="stat-top"><span><span class="live-dot"></span>Sesiones activas</span><span>👁</span></div>
-            <div class="stat-val" id="statSesiones">0</div>
-            <div class="stat-sub">Viendo la tienda ahora</div>
+            <div class="stat-top"><span><span class="live-dot"></span>Sesiones (En vivo / Total)</span><span>👁</span></div>
+            <div class="stat-val" id="statSesiones">0 / 0</div>
+            <div class="stat-sub" id="statSesionesSub">0 viendo ahora · 0 sesiones totales</div>
           </div>
           <div class="stat-card">
             <div class="stat-top"><span>Carritos activos</span><span>🛍</span></div>
             <div class="stat-val" id="statCarritos">0</div>
-            <div class="stat-sub">Con productos agregados</div>
+            <div class="stat-sub">Con productos agregados ahora</div>
           </div>
           <div class="stat-card">
-            <div class="stat-top"><span>Pedidos totales</span><span>🧾</span></div>
+            <div class="stat-top"><span>Pedidos (<span class="period-label">Todo</span>)</span><span>🧾</span></div>
             <div class="stat-val" id="statPedidos">0</div>
             <div class="stat-sub" id="statPendientesSub">0 esperando verificación</div>
           </div>
           <div class="stat-card">
-            <div class="stat-top"><span>Ventas facturadas</span><span>💰</span></div>
+            <div class="stat-top"><span>Ventas (<span class="period-label">Todo</span>)</span><span>💰</span></div>
             <div class="stat-val" id="statFacturado">$ 0</div>
             <div class="stat-sub" id="statGananciaSub">Ganancia neta: $ 0</div>
           </div>
         </div>
 
         <div class="card">
-          <h2>Últimos pedidos recibidos</h2>
+          <h2>Últimos pedidos recibidos (<span class="period-label">Todo el historial</span>)</h2>
           <div id="inicioUltimosPedidos"></div>
         </div>
       </section>
@@ -408,18 +471,19 @@ textarea { min-height: 82px; resize: vertical; }
         <div class="card"><h2>Tus categorías</h2><div id="categoriasList"></div></div>
       </section>
 
-      <!-- 4. MEDIOS DE PAGO -->
+      <!-- 4. MEDIOS DE PAGO (CON URL DE LOGO/FOTO DEL MEDIO DE PAGO) -->
       <section id="secPagos" class="admin-sec hidden">
         <div class="section-head">
-          <div><h1>Medios de Pago (QR y Cuentas)</h1><p>Administra tus cuentas de Nequi, Daviplata o llaves.</p></div>
+          <div><h1>Medios de Pago (QR y Cuentas)</h1><p>Administra tus cuentas de Nequi, Daviplata o llaves con su logo y QR.</p></div>
         </div>
         <div class="card">
           <h2 id="pagoFormTitle">Agregar medio de pago</h2>
           <input id="editPagoId" type="hidden">
           <div class="form-grid">
-            <div><label class="field-label">Plataforma / Banco *</label><input id="pagoNombre" placeholder="Ej: Nequi, Daviplata"></div>
+            <div><label class="field-label">Plataforma / Banco *</label><input id="pagoNombre" placeholder="Ej: Nequi, Daviplata, Bancolombia"></div>
             <div><label class="field-label">Número de cuenta / Llave *</label><input id="pagoNumero" placeholder="Ej: 3205924685"></div>
             <div><label class="field-label">Nombre del titular *</label><input id="pagoTitular" placeholder="Ej: Jheremi Saul Ruiz"></div>
+            <div><label class="field-label">URL foto/logo del medio de pago</label><input id="pagoIcono" placeholder="https://... (logo Nequi, Daviplata, etc.)"></div>
             <div><label class="field-label">URL imagen del Código QR</label><input id="pagoQr" placeholder="https://..."></div>
           </div>
           <div style="margin-top:12px"><label class="field-label">Instrucciones adicionales</label><input id="pagoInstrucciones" placeholder="Opcional"></div>
@@ -443,7 +507,12 @@ textarea { min-height: 82px; resize: vertical; }
           <div><h1>Verificación de Pagos y Entrega</h1><p>Verifica el pago y envía las credenciales en tiempo real.</p></div>
         </div>
         <div class="card"><h2>Pedidos en curso</h2><div id="solicitudesList"></div></div>
-        <div class="card"><h2>Historial de ventas entregadas</h2><div id="ventasList"></div></div>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+            <h2 style="margin:0">Historial de ventas entregadas (<span class="period-label">Todo el historial</span>)</h2>
+          </div>
+          <div id="ventasList"></div>
+        </div>
       </section>
 
       <!-- 6. VENCIMIENTOS E IMPORTAR CLIENTES ANTIGUOS CON PLANTILLA DESCARGABLE -->
@@ -481,7 +550,25 @@ textarea { min-height: 82px; resize: vertical; }
 
       <!-- 8. DASHBOARD -->
       <section id="secDashboard" class="admin-sec hidden">
-        <div class="section-head"><div><h1>Dashboard Analítico</h1></div></div>
+        <div class="section-head"><div><h1>Dashboard Analítico</h1><p>Métricas filtradas por el período seleccionado.</p></div></div>
+
+        <!-- FILTRO DE FECHAS SINCRONIZADO -->
+        <div class="date-filter-bar">
+          <div class="filter-pills">
+            <span style="font-size:12px;font-weight:700;color:var(--muted);margin-right:4px">📅 Período:</span>
+            <button type="button" class="filter-pill" data-range="today" onclick="setDateFilter('today')">Hoy</button>
+            <button type="button" class="filter-pill" data-range="7d" onclick="setDateFilter('7d')">Últimos 7 días</button>
+            <button type="button" class="filter-pill" data-range="30d" onclick="setDateFilter('30d')">Último mes</button>
+            <button type="button" class="filter-pill active" data-range="all" onclick="setDateFilter('all')">Todo el historial</button>
+            <button type="button" class="filter-pill" data-range="custom" onclick="setDateFilter('custom')">Personalizado</button>
+          </div>
+          <div id="customDateInputsDash" class="custom-date-inputs hidden">
+            <input type="date" id="dateFromDash" onchange="syncCustomDates('dash')">
+            <span style="color:var(--muted);font-size:12px">hasta</span>
+            <input type="date" id="dateToDash" onchange="syncCustomDates('dash')">
+          </div>
+        </div>
+
         <div class="stats-grid">
           <div class="stat-card"><div class="stat-top"><span>Total facturado</span><span>💵</span></div><div class="stat-val" id="dashFacturado">$ 0</div></div>
           <div class="stat-card"><div class="stat-top"><span>Ganancia neta</span><span>📈</span></div><div class="stat-val" id="dashGanancia">$ 0</div></div>
@@ -506,12 +593,135 @@ let DATA = {};
 let lastPendingIds = new Set();
 let firstLoadDone = false;
 
+let DATE_FILTER = 'all';
+let CUSTOM_FROM = '';
+let CUSTOM_TO = '';
+
 function api(params, done) {
   const cb = 'cb_' + Math.random().toString(36).slice(2);
   window[cb] = d => { delete window[cb]; script.remove(); done(d); };
   const script = document.createElement('script');
   script.src = window.STREAMHUB_API + '?' + new URLSearchParams({...params, callback: cb});
   document.body.appendChild(script);
+}
+
+/* FILTRO DE FECHAS: HOY, 7 DÍAS, 1 MES, TODO Y PERSONALIZADO */
+function setDateFilter(range) {
+  DATE_FILTER = range;
+  document.querySelectorAll('.filter-pill').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.range === range);
+  });
+
+  const isCustom = range === 'custom';
+  $('customDateInputsInicio')?.classList.toggle('hidden', !isCustom);
+  $('customDateInputsDash')?.classList.toggle('hidden', !isCustom);
+
+  if (isCustom && !CUSTOM_FROM && !CUSTOM_TO) {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    CUSTOM_FROM = todayStr;
+    CUSTOM_TO = todayStr;
+    if ($('dateFromInicio')) $('dateFromInicio').value = todayStr;
+    if ($('dateToInicio')) $('dateToInicio').value = todayStr;
+    if ($('dateFromDash')) $('dateFromDash').value = todayStr;
+    if ($('dateToDash')) $('dateToDash').value = todayStr;
+  }
+
+  updatePeriodLabels();
+  if (DATA && DATA.ok) {
+    renderInicio();
+    renderVentas();
+    renderDashboard();
+  }
+}
+
+function syncCustomDates(source) {
+  if (source === 'inicio') {
+    CUSTOM_FROM = $('dateFromInicio').value;
+    CUSTOM_TO = $('dateToInicio').value;
+    if ($('dateFromDash')) $('dateFromDash').value = CUSTOM_FROM;
+    if ($('dateToDash')) $('dateToDash').value = CUSTOM_TO;
+  } else {
+    CUSTOM_FROM = $('dateFromDash').value;
+    CUSTOM_TO = $('dateToDash').value;
+    if ($('dateFromInicio')) $('dateFromInicio').value = CUSTOM_FROM;
+    if ($('dateToInicio')) $('dateToInicio').value = CUSTOM_TO;
+  }
+  updatePeriodLabels();
+  if (DATA && DATA.ok) {
+    renderInicio();
+    renderVentas();
+    renderDashboard();
+  }
+}
+
+function updatePeriodLabels() {
+  const map = {
+    today: 'Hoy',
+    '7d': 'Últimos 7 días',
+    '30d': 'Último mes',
+    all: 'Todo el historial',
+    custom: (CUSTOM_FROM || CUSTOM_TO) ? `${CUSTOM_FROM || '...'} a ${CUSTOM_TO || '...'}` : 'Personalizado'
+  };
+  const label = map[DATE_FILTER] || 'Todo';
+  document.querySelectorAll('.period-label').forEach(el => el.textContent = label);
+}
+
+function parseRecordDate(item) {
+  const raw = item.fecha || item.creadoEn || item.timestamp || item.fechaVenta || item.fechaRegistro || '';
+  if (!raw) return null;
+  if (raw instanceof Date) return isNaN(raw) ? null : raw;
+  const s = String(raw).trim();
+  const isoMatch = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]), 12, 0, 0);
+  }
+  const latamMatch = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (latamMatch) {
+    return new Date(Number(latamMatch[3]), Number(latamMatch[2]) - 1, Number(latamMatch[1]), 12, 0, 0);
+  }
+  const d = new Date(s);
+  return isNaN(d) ? null : d;
+}
+
+function filterBySelectedDate(list) {
+  if (!Array.isArray(list) || DATE_FILTER === 'all') return list || [];
+
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+
+  return list.filter(item => {
+    const d = parseRecordDate(item);
+    if (!d) return false;
+
+    if (DATE_FILTER === 'today') {
+      return d >= startOfToday && d <= endOfToday;
+    }
+    if (DATE_FILTER === '7d') {
+      const from7 = new Date(startOfToday);
+      from7.setDate(from7.getDate() - 6);
+      return d >= from7 && d <= endOfToday;
+    }
+    if (DATE_FILTER === '30d') {
+      const from30 = new Date(startOfToday);
+      from30.setDate(from30.getDate() - 29);
+      return d >= from30 && d <= endOfToday;
+    }
+    if (DATE_FILTER === 'custom') {
+      if (CUSTOM_FROM) {
+        const [y, m, day] = CUSTOM_FROM.split('-').map(Number);
+        const minD = new Date(y, m - 1, day, 0, 0, 0, 0);
+        if (d < minD) return false;
+      }
+      if (CUSTOM_TO) {
+        const [y, m, day] = CUSTOM_TO.split('-').map(Number);
+        const maxD = new Date(y, m - 1, day, 23, 59, 59, 999);
+        if (d > maxD) return false;
+      }
+      return true;
+    }
+    return true;
+  });
 }
 
 function descargarPlantillaClientes() {
@@ -631,27 +841,35 @@ function refresh(manual = false) {
 }
 
 function renderInicio() {
-  const vivos = DATA.metricasVivo || {sesionesActivas: 0, carritosActivos: 0};
-  const pedidos = DATA.pedidos || [];
-  const solicitudes = DATA.solicitudes || [];
-  const activos = solicitudes.filter(s => s.estado === 'PENDIENTE' || s.estado === 'PAGO_VERIFICADO');
+  const vivos = DATA.metricasVivo || {sesionesActivas: 0, carritosActivos: 0, totalSesiones: 0};
+  const totalSesiones = Number(vivos.totalSesiones ?? DATA.totalSesiones ?? (Array.isArray(DATA.sesiones) ? DATA.sesiones.length : vivos.sesionesActivas)) || 0;
+  const activasNow = Number(vivos.sesionesActivas) || 0;
+
+  const allSolicitudes = DATA.solicitudes || [];
+  const activosAhora = allSolicitudes.filter(s => s.estado === 'PENDIENTE' || s.estado === 'PAGO_VERIFICADO');
+
+  const pedidos = filterBySelectedDate(DATA.pedidos || []);
+  const solicitudes = filterBySelectedDate(allSolicitudes);
+  const activosPeriodo = solicitudes.filter(s => s.estado === 'PENDIENTE' || s.estado === 'PAGO_VERIFICADO');
+
   const facturado = pedidos.reduce((a, x) => a + (Number(x.precio) || 0), 0);
   const ganancia = pedidos.reduce((a, x) => a + (Number(x.ganancia) || 0), 0);
 
-  $('statSesiones').textContent = vivos.sesionesActivas || 0;
+  $('statSesiones').textContent = `${activasNow} / ${totalSesiones}`;
+  $('statSesionesSub').textContent = `${activasNow} viendo ahora · ${totalSesiones} sesiones totales`;
   $('statCarritos').textContent = vivos.carritosActivos || 0;
-  $('statPedidos').textContent = pedidos.length + activos.length;
+  $('statPedidos').textContent = pedidos.length + activosPeriodo.length;
   $('statPendientesSub').textContent = `${solicitudes.filter(s => s.estado === 'PENDIENTE').length} esperando verificación`;
   $('statFacturado').textContent = money(facturado);
   $('statGananciaSub').textContent = `Ganancia neta: ${money(ganancia)}`;
 
-  $('livePaymentAlert').classList.toggle('hidden', activos.length === 0);
-  $('liveAlertText').textContent = `Tienes ${activos.length} pedido(s) en curso.`;
+  $('livePaymentAlert').classList.toggle('hidden', activosAhora.length === 0);
+  $('liveAlertText').textContent = `Tienes ${activosAhora.length} pedido(s) en curso.`;
   const bPed = $('badgePedidos');
-  bPed.textContent = activos.length;
-  bPed.classList.toggle('hidden', activos.length === 0);
+  bPed.textContent = activosAhora.length;
+  bPed.classList.toggle('hidden', activosAhora.length === 0);
 
-  const ultimos = solicitudes.slice().reverse().slice(0, 6);
+  const ultimos = solicitudes.slice().reverse().slice(0, 8);
   $('inicioUltimosPedidos').innerHTML = ultimos.map(s => `
     <div class="list-row">
       <div>
@@ -660,7 +878,7 @@ function renderInicio() {
       </div>
       <span class="pill ${s.estado === 'ENTREGADA' ? 'pill-green' : 'pill-amber'}">${esc(s.estado)}</span>
     </div>
-  `).join('') || '<p style="color:var(--muted)">Sin pedidos aún.</p>';
+  `).join('') || '<p style="color:var(--muted)">Sin pedidos en este rango de fecha.</p>';
 }
 
 /* PRODUCTOS */
@@ -804,7 +1022,7 @@ function editarCategoria(id) {
 function limpiarCatForm() { $('editCatId').value = ''; $('nuevaCategoria').value = ''; $('catRequiereCodigo').value = 'false'; $('catCodigoAcceso').value = ''; toggleCodeInput(); }
 function eliminarCategoria(id) { if (confirm('¿Eliminar categoría?')) api({action: 'eliminarCategoria', pin: PIN, id}, r => { if (r && r.ok) refresh(); else alert(r.error); }); }
 
-/* MEDIOS DE PAGO */
+/* MEDIOS DE PAGO (CON FOTO/LOGO Y QR) */
 function renderMetodosPago() {
   const list = DATA.metodosPago || [];
   $('metodosPagoList').innerHTML = list.map(m => {
@@ -812,7 +1030,8 @@ function renderMetodosPago() {
     return `
       <div class="list-row">
         <div class="prod-row-left">
-          ${m.qrImagen ? `<img class="prod-thumb" src="${esc(m.qrImagen)}" onclick="verComprobante('${esc(m.qrImagen)}')">` : '<div class="prod-thumb" style="display:grid;place-items:center">QR</div>'}
+          ${m.icono ? `<img class="pay-icon-thumb" src="${esc(m.icono)}" alt="Logo ${esc(m.nombre)}">` : '<div class="pay-icon-thumb" style="display:grid;place-items:center;color:#0f172a;font-weight:800">💳</div>'}
+          ${m.qrImagen ? `<img class="prod-thumb" src="${esc(m.qrImagen)}" onclick="verComprobante('${esc(m.qrImagen)}')" title="Ver QR">` : '<div class="prod-thumb" style="display:grid;place-items:center">QR</div>'}
           <div>
             <strong>${esc(m.nombre)}</strong> <span class="pill ${active ? 'pill-green' : 'pill-red'}">${active ? 'Activo' : 'Inactivo'}</span><br>
             <span style="font-size:12.5px;color:var(--muted)">Cuenta: <b>${esc(m.numeroCuenta)}</b> · Titular: ${esc(m.titular)}</span>
@@ -831,7 +1050,8 @@ function renderMetodosPago() {
 function guardarMetodoPago() {
   api({
     action: 'guardarMetodoPago', pin: PIN, id: $('editPagoId').value, nombre: $('pagoNombre').value,
-    numeroCuenta: $('pagoNumero').value, titular: $('pagoTitular').value, qrImagen: $('pagoQr').value,
+    numeroCuenta: $('pagoNumero').value, titular: $('pagoTitular').value,
+    icono: $('pagoIcono').value.trim(), qrImagen: $('pagoQr').value.trim(),
     instrucciones: $('pagoInstrucciones').value, activo: String($('pagoActivo').checked)
   }, r => { if (r && r.ok) { limpiarPagoForm(); refresh(); } else alert(r.error); });
 }
@@ -839,18 +1059,32 @@ function guardarMetodoPago() {
 function toggleMetodoPago(id, checked) {
   const m = (DATA.metodosPago || []).find(x => String(x.id) === String(id));
   if (!m) return;
-  api({ action: 'guardarMetodoPago', pin: PIN, id: m.id, nombre: m.nombre, numeroCuenta: m.numeroCuenta, titular: m.titular, qrImagen: m.qrImagen, instrucciones: m.instrucciones, activo: String(checked) }, () => refresh());
+  api({
+    action: 'guardarMetodoPago', pin: PIN, id: m.id, nombre: m.nombre,
+    numeroCuenta: m.numeroCuenta, titular: m.titular, icono: m.icono || '',
+    qrImagen: m.qrImagen || '', instrucciones: m.instrucciones || '', activo: String(checked)
+  }, () => refresh());
 }
 
 function editarMetodoPago(id) {
   const m = (DATA.metodosPago || []).find(x => String(x.id) === String(id));
   if (!m) return;
-  $('editPagoId').value = m.id; $('pagoNombre').value = m.nombre; $('pagoNumero').value = m.numeroCuenta;
-  $('pagoTitular').value = m.titular || ''; $('pagoQr').value = m.qrImagen || ''; $('pagoInstrucciones').value = m.instrucciones || '';
+  $('pagoFormTitle').textContent = 'Editar medio de pago';
+  $('editPagoId').value = m.id;
+  $('pagoNombre').value = m.nombre;
+  $('pagoNumero').value = m.numeroCuenta;
+  $('pagoTitular').value = m.titular || '';
+  $('pagoIcono').value = m.icono || '';
+  $('pagoQr').value = m.qrImagen || '';
+  $('pagoInstrucciones').value = m.instrucciones || '';
   $('pagoActivo').checked = String(m.activo) === 'true';
 }
 
-function limpiarPagoForm() { ['editPagoId','pagoNombre','pagoNumero','pagoTitular','pagoQr','pagoInstrucciones'].forEach(k => $(k).value = ''); $('pagoActivo').checked = true; }
+function limpiarPagoForm() {
+  $('pagoFormTitle').textContent = 'Agregar medio de pago';
+  ['editPagoId','pagoNombre','pagoNumero','pagoTitular','pagoIcono','pagoQr','pagoInstrucciones'].forEach(k => $(k).value = '');
+  $('pagoActivo').checked = true;
+}
 function eliminarMetodoPago(id) { if (confirm('¿Eliminar medio de pago?')) api({action: 'eliminarMetodoPago', pin: PIN, id}, () => refresh()); }
 
 /* VENTAS Y ENTREGA */
@@ -900,7 +1134,7 @@ function renderVentas() {
     `;
   }).join('') || '<p style="color:var(--muted)">No hay pedidos en curso.</p>';
 
-  const ventas = (DATA.pedidos || []).slice().reverse();
+  const ventas = filterBySelectedDate(DATA.pedidos || []).slice().reverse();
   $('ventasList').innerHTML = ventas.map(v => `
     <div class="list-row">
       <div>
@@ -909,7 +1143,7 @@ function renderVentas() {
       </div>
       <span class="pill pill-green">${esc(v.renovable || 'No renovable')}</span>
     </div>
-  `).join('') || '<p style="color:var(--muted)">Sin ventas aún.</p>';
+  `).join('') || '<p style="color:var(--muted)">Sin ventas en este rango de fecha.</p>';
 }
 
 function cambiarEstadoPago(id, estado) {
@@ -1043,7 +1277,10 @@ function guardarGarantia(id) {
 }
 
 function renderDashboard() {
-  const pedidos = DATA.pedidos || [], garantias = DATA.garantias || [], productos = DATA.productos || [];
+  const pedidos = filterBySelectedDate(DATA.pedidos || []);
+  const garantias = filterBySelectedDate(DATA.garantias || []);
+  const productos = DATA.productos || [];
+
   const facturado = pedidos.reduce((a, x) => a + (Number(x.precio) || 0), 0);
   const ganancia = pedidos.reduce((a, x) => a + (Number(x.ganancia) || 0), 0);
   $('dashFacturado').textContent = money(facturado);
@@ -1059,12 +1296,12 @@ function renderDashboard() {
     mapVentas[n].qty += 1; mapVentas[n].total += Number(p.precio) || 0;
   });
   $('dashTopVentas').innerHTML = Object.entries(mapVentas).sort((a, b) => b[1].qty - a[1].qty).slice(0, 5)
-    .map(([name, info], i) => `<div class="rank-item"><span><b>#${i + 1}</b> ${esc(name)}</span><span class="pill pill-green">${info.qty} ventas</span></div>`).join('') || '<p style="color:var(--muted)">Sin datos.</p>';
+    .map(([name, info], i) => `<div class="rank-item"><span><b>#${i + 1}</b> ${esc(name)}</span><span class="pill pill-green">${info.qty} ventas</span></div>`).join('') || '<p style="color:var(--muted)">Sin datos en este período.</p>';
 
   const mapGar = {};
   garantias.forEach(g => { const k = String(g.correoCuenta || '').split('@')[1] || 'Otros'; mapGar[k] = (mapGar[k] || 0) + 1; });
   $('dashTopGarantias').innerHTML = Object.entries(mapGar).sort((a, b) => b[1] - a[1]).slice(0, 5)
-    .map(([k, c]) => `<div class="rank-item"><span>${esc(k)}</span><span class="pill pill-amber">${c} reportes</span></div>`).join('') || '<p style="color:var(--muted)">Sin reportes.</p>';
+    .map(([k, c]) => `<div class="rank-item"><span>${esc(k)}</span><span class="pill pill-amber">${c} reportes</span></div>`).join('') || '<p style="color:var(--muted)">Sin reportes en este período.</p>';
 
   const mejorar = productos.filter(p => (p.stock !== '' && Number(p.stock) <= 3) || !p.imagen);
   $('dashMejorar').innerHTML = mejorar.slice(0, 5).map(p => `<div class="rank-item"><span>${esc(p.nombre)}</span><span class="pill pill-red">${!p.imagen ? 'Sin imagen' : 'Stock bajo'}</span></div>`).join('') || '<p style="color:var(--muted)">Catálogo óptimo.</p>';
