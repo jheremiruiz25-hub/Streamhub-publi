@@ -1445,19 +1445,20 @@ function renderHome(page = 1) {
       <span>${c.requiereCodigo ? '🔒 ' : ''}${esc(c.nombre)}</span>
     </button>`).join('');
 
+  // Todas las categorías creadas desde el administrador se muestran en Inicio,
+  // aunque todavía no tengan productos. Al añadir productos, la sección se rellena sola.
   const homeCats = cats.filter(c => !isPromoCategory(c.nombre));
   const sections = homeCats.map(c => {
     const list = prods.filter(p => String(p.categoria || '').trim().toLowerCase() === String(c.nombre || '').trim().toLowerCase());
-    if (!list.length) return '';
     const totalPages = Math.max(1, Math.ceil(list.length / HOME_PAGE_SIZE));
     const pKey = 'homeCatPage_' + slugify(c.nombre);
     const current = Math.max(1, Math.min(Number(window[pKey] || 1), totalPages));
     const products = list.slice((current - 1) * HOME_PAGE_SIZE, current * HOME_PAGE_SIZE);
+    const emptyMessage = `<div class="muted" style="padding:12px 2px">Próximamente habrá productos en ${esc(c.nombre)}.</div>`;
     return `<section class="cat-block" id="homeCat_${slugify(c.nombre)}">
       <div class="cat-header"><div class="cat-title-wrap"><div class="cat-bar"></div><div><h2>${esc(c.nombre)}</h2><span class="cat-sub-count">${list.length} ${list.length===1?'producto':'productos'}</span></div></div>
       <button class="see-all-link" onclick="tryOpenCategory('${esc(c.nombre)}')">Ver todo ${esc(c.nombre)} →</button></div>
-      <div class="home-category-rail">${products.map(p=>productCardHtml(p)).join('')}</div>
-      <div class="pag-wrap home-category-pagination">${buildPaginationHtml(current,totalPages,list.length,HOME_PAGE_SIZE,'renderHomeCategoryPage',`'${esc(c.nombre)}'`)}</div>
+      ${list.length ? `<div class="home-category-rail">${products.map(p=>productCardHtml(p)).join('')}</div><div class="pag-wrap home-category-pagination">${buildPaginationHtml(current,totalPages,list.length,HOME_PAGE_SIZE,'renderHomeCategoryPage',`'${esc(c.nombre)}'`)}</div>` : emptyMessage}
     </section>`;
   }).join('');
   $('homeCategorySections').innerHTML = sections || '<p style="color:var(--muted)">No hay productos disponibles por ahora.</p>';
