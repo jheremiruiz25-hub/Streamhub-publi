@@ -56,7 +56,6 @@ body {
   font-size: 14px;
 }
 
-/* LOGO SVG */
 .logo-svg {
   width: 40px;
   height: 40px;
@@ -68,7 +67,6 @@ body {
   box-shadow: 0 0 18px rgba(243, 183, 43, 0.35);
 }
 
-/* LOGIN SCREEN */
 .login-wrap {
   min-height: 100vh;
   display: grid;
@@ -85,7 +83,6 @@ body {
   box-shadow: var(--shadow);
 }
 
-/* APP SHELL */
 .app { display: flex; min-height: 100vh; }
 .hidden { display: none !important; }
 
@@ -160,7 +157,6 @@ body {
 
 .sidebar-footer { padding: 14px; border-top: 1px solid var(--line); }
 
-/* MAIN CONTENT */
 .main-wrap { flex: 1; margin-left: 255px; display: flex; flex-direction: column; min-width: 0; }
 .topbar {
   height: 66px;
@@ -211,7 +207,6 @@ body {
 .section-head h1 { margin: 0; font-size: 24px; font-weight: 800; }
 .section-head p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
 
-/* ALERT BANNER PARA PAGOS PENDIENTES */
 .live-alert {
   background: linear-gradient(90deg, rgba(243, 183, 43, 0.18), rgba(245, 158, 11, 0.06));
   border: 1px solid rgba(243, 183, 43, 0.45);
@@ -225,7 +220,6 @@ body {
   flex-wrap: wrap;
 }
 
-/* CARDS & STATS */
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -254,7 +248,6 @@ body {
 }
 .card h2 { margin: 0 0 14px; font-size: 17px; font-weight: 800; }
 
-/* FORMS */
 .form-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -293,10 +286,8 @@ textarea { min-height: 82px; resize: vertical; }
 .btn-secondary { background: var(--soft); color: var(--ink); border: 1px solid var(--line); }
 .btn-danger { background: var(--red-bg); color: var(--red-ink); }
 .btn-success { background: var(--green-bg); color: var(--green-ink); }
-.btn-blue { background: var(--blue); color: #fff; }
 .btn-sm { padding: 8px 12px; font-size: 12px; border-radius: 9px; }
 
-/* BLUE TOGGLE SWITCH */
 .switch {
   position: relative;
   display: inline-block;
@@ -332,7 +323,6 @@ textarea { min-height: 82px; resize: vertical; }
   transform: translateX(20px);
 }
 
-/* LIST ROWS & PEDIDOS VERIFICACIÓN */
 .list-row {
   border-top: 1px solid var(--line);
   padding: 14px 0;
@@ -382,7 +372,6 @@ textarea { min-height: 82px; resize: vertical; }
 .pill-amber { background: var(--amber-bg); color: var(--amber-ink); }
 .pill-red { background: var(--red-bg); color: var(--red-ink); }
 
-/* MODAL COMPROBANTE */
 .overlay {
   display: none;
   position: fixed;
@@ -405,7 +394,6 @@ textarea { min-height: 82px; resize: vertical; }
 }
 .modal-img-box img { max-width: 100%; max-height: 72vh; border-radius: 12px; display: block; margin: 0 auto 12px; }
 
-/* DASHBOARD GRIDS */
 .dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
 .rank-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
 .rank-item:last-child { border-bottom: 0; }
@@ -440,7 +428,7 @@ textarea { min-height: 82px; resize: vertical; }
   </div>
 </div>
 
-<!-- PANTALLA LOGIN (SOLO PIDE PIN CADA 15 DÍAS) -->
+<!-- PANTALLA LOGIN -->
 <section id="loginScreen" class="login-wrap">
   <div class="login-box">
     <div class="logo-svg" style="margin:0 auto 14px;width:54px;height:54px">
@@ -473,6 +461,9 @@ textarea { min-height: 82px; resize: vertical; }
       </button>
 
       <div class="nav-label">Catálogo</div>
+      <button class="nav-item" data-sec="secAgregarProducto" onclick="openNewProductForm()">
+        <span class="nav-item-left"><span>➕</span> Agregar producto</span>
+      </button>
       <button class="nav-item" data-sec="secProductos" onclick="showSection('secProductos', this)">
         <span class="nav-item-left"><span>📦</span> Productos</span>
       </button>
@@ -515,7 +506,6 @@ textarea { min-height: 82px; resize: vertical; }
     </header>
 
     <main class="content">
-      <!-- ALERTA EN VIVO SI HAY PAGOS ESPERANDO VERIFICACIÓN -->
       <div id="livePaymentAlert" class="live-alert hidden">
         <div>
           <strong style="color:var(--accent);font-size:14.5px">⚡ ¡Tienes clientes esperando verificación de pago!</strong>
@@ -531,7 +521,7 @@ textarea { min-height: 82px; resize: vertical; }
             <h1>Resumen en vivo</h1>
             <p>Actividad actual de tu tienda y métricas generales.</p>
           </div>
-          <button class="btn" onclick="showSection('secProductos', document.querySelector('[data-sec=secProductos]'))">+ Agregar producto</button>
+          <button class="btn" onclick="openNewProductForm()">+ Agregar producto</button>
         </div>
 
         <div class="stats-grid">
@@ -563,13 +553,14 @@ textarea { min-height: 82px; resize: vertical; }
         </div>
       </section>
 
-      <!-- 2. PRODUCTOS -->
-      <section id="secProductos" class="admin-sec hidden">
+      <!-- 2A. AGREGAR / EDITAR PRODUCTO (SEPARADO EN EL MENÚ) -->
+      <section id="secAgregarProducto" class="admin-sec hidden">
         <div class="section-head">
           <div>
             <h1 id="formTitle">Agregar producto</h1>
-            <p>Crea, edita, activa o desactiva productos en tiempo real.</p>
+            <p>Completa los datos para publicar o actualizar un producto en tu catálogo.</p>
           </div>
+          <button class="btn btn-secondary" onclick="showSection('secProductos', document.querySelector('[data-sec=secProductos]'))">Ver inventario →</button>
         </div>
 
         <div class="card">
@@ -656,10 +647,21 @@ textarea { min-height: 82px; resize: vertical; }
           </div>
           <p id="prodMsg" style="color:var(--green-ink);font-size:13px;margin:10px 0 0"></p>
         </div>
+      </section>
+
+      <!-- 2B. PRODUCTOS (INVENTARIO SEPARADO) -->
+      <section id="secProductos" class="admin-sec hidden">
+        <div class="section-head">
+          <div>
+            <h1>Inventario de productos</h1>
+            <p>Activa o desactiva productos con el interruptor azul, edítalos o elimínalos.</p>
+          </div>
+          <button class="btn" onclick="openNewProductForm()">+ Agregar producto</button>
+        </div>
 
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px">
-            <h2 style="margin:0">Inventario de productos</h2>
+            <h2 style="margin:0">Tus productos (<span id="totalProdsCount">0</span>)</h2>
             <input id="filterAdminProd" placeholder="Buscar producto..." oninput="renderAdminProducts()" style="max-width:260px">
           </div>
           <div id="productosList"></div>
@@ -890,8 +892,7 @@ function enableNotifications() {
       $('btnNotif').classList.add('active');
       $('btnNotif').textContent = '🔔 Alertas activas';
       new Notification('StreamHub Admin', {
-        body: '¡Listo! Recibirás avisos cuando un cliente envíe un comprobante de pago.',
-        icon: 'https://cdn-icons-png.flaticon.com/512/1170/1170678.png'
+        body: '¡Listo! Recibirás avisos cuando un cliente envíe un comprobante de pago.'
       });
     } else {
       alert('Permiso denegado. Activa las notificaciones en la configuración de Chrome para este sitio.');
@@ -987,6 +988,11 @@ function showSection(secId, btn) {
   toggleDrawer(false);
 }
 
+function openNewProductForm() {
+  limpiarForm();
+  showSection('secAgregarProducto', document.querySelector('[data-sec=secAgregarProducto]'));
+}
+
 function toggleDrawer(open) {
   $('sidebar').classList.toggle('open', open);
   $('drawerBackdrop').classList.toggle('open', open);
@@ -1002,7 +1008,6 @@ function refresh(manual = false) {
     }
     DATA = r;
 
-    // Detectar nuevos pedidos pendientes para notificar en Android
     const pendientes = (r.solicitudes || []).filter(s => s.estado === 'PENDIENTE');
     if (firstLoadDone) {
       pendientes.forEach(s => {
@@ -1065,7 +1070,10 @@ function renderInicio() {
 /* PRODUCTOS */
 function renderAdminProducts() {
   const q = ($('filterAdminProd')?.value || '').trim().toLowerCase();
-  const prods = (DATA.productos || []).filter(p =>
+  const all = DATA.productos || [];
+  $('totalProdsCount').textContent = all.length;
+
+  const prods = all.filter(p =>
     !q || (String(p.nombre) + ' ' + String(p.categoria)).toLowerCase().includes(q)
   );
 
@@ -1151,8 +1159,10 @@ function guardarProducto() {
 function editarProducto(id) {
   const p = (DATA.productos || []).find(x => String(x.id) === String(id));
   if (!p) return;
+  showSection('secAgregarProducto', document.querySelector('[data-sec=secAgregarProducto]'));
   $('editId').value = p.id;
   $('formTitle').textContent = 'Editar producto';
+  $('topSectionTitle').textContent = 'Editar producto';
   ['nombre', 'precio', 'precioAnterior', 'imagen', 'duracion', 'garantia', 'stock', 'descripcion', 'descripcionLarga', 'caracteristicas'].forEach(k => {
     $(k).value = p[k] !== undefined ? p[k] : '';
   });
@@ -1417,7 +1427,6 @@ function renderVentas() {
           </div>
         </div>
 
-        <!-- PASO 2: FORMULARIO DE ENTREGA DE CREDENCIALES (SE ACTIVA AL VERIFICAR PAGO) -->
         ${isVerified ? `
           <div class="delivery-box">
             <div style="font-weight:800;font-size:13px;color:var(--green-ink);margin-bottom:10px">
