@@ -337,7 +337,7 @@ textarea { min-height: 82px; resize: vertical; }
             <div><label class="field-label">Garantía</label><input id="garantia" placeholder="Ej: 30 días"></div>
             <div><label class="field-label">¿Es renovable?</label><select id="renovable"><option value="No renovable">No renovable</option><option value="Renovable">Renovable</option></select></div>
             <div><label class="field-label">Stock (vacío = ilimitado)</label><input id="stock" type="number" min="0" placeholder="Ej: 15"></div>
-            <div><label class="field-label">Etiqueta destacada (opcional)</label><input id="etiqueta" placeholder="Ej: 🔥 Más vendido"></div>
+            <div><label class="field-label">Etiqueta destacada (opcional)</label><input id="etiqueta" placeholder="Ej: Más vendido"></div>
           </div>
 
           <div class="form-grid" style="margin-top:12px">
@@ -446,10 +446,11 @@ textarea { min-height: 82px; resize: vertical; }
         <div class="card"><h2>Historial de ventas entregadas</h2><div id="ventasList"></div></div>
       </section>
 
-      <!-- 6. VENCIMIENTOS E IMPORTAR CLIENTES ANTIGUOS -->
+      <!-- 6. VENCIMIENTOS E IMPORTAR CLIENTES ANTIGUOS CON PLANTILLA DESCARGABLE -->
       <section id="secVencimientos" class="admin-sec hidden">
         <div class="section-head">
-          <div><h1>Cuentas por Vencer e Importar Clientes</h1><p>Recordatorios automáticos por WhatsApp según si la cuenta es renovable o no renovable.</p></div>
+          <div><h1>Cuentas por Vencer e Importar Clientes</h1><p>Recordatorios automáticos por WhatsApp y carga masiva de clientes antiguos.</p></div>
+          <button class="btn btn-secondary" onclick="descargarPlantillaClientes()">📥 Descargar planilla de clientes (.csv)</button>
         </div>
 
         <div class="card">
@@ -458,13 +459,16 @@ textarea { min-height: 82px; resize: vertical; }
         </div>
 
         <div class="card">
-          <h2>📥 Importar clientes antiguos (Excel / CSV)</h2>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+            <h2 style="margin:0">📥 Importar clientes antiguos (Excel / CSV)</h2>
+            <button class="btn btn-secondary btn-sm" onclick="descargarPlantillaClientes()">📥 Descargar planilla de clientes</button>
+          </div>
           <p style="font-size:12.5px;color:var(--muted);margin-top:0">
-            Sube un archivo <b>.csv</b> o pega desde Excel con columnas separadas por coma o tabulación en este orden:<br>
-            <code>Cliente, WhatsApp, Producto, Precio, Renovable (Renovable / No renovable), FechaVence (YYYY-MM-DD), Correo, Contraseña, Perfil, PIN</code>
+            1. Descarga la planilla de clientes, llénala en Excel y guárdala como CSV (o copia y pega las filas abajo).<br>
+            Orden de columnas: <code>Cliente, WhatsApp, Producto, Precio, Renovable, FechaVence (YYYY-MM-DD), Correo, Contraseña, Perfil, PIN</code>
           </p>
           <input type="file" accept=".csv,.txt" onchange="loadCsvFile(this)" style="margin-bottom:10px">
-          <textarea id="importTextArea" placeholder="Carlos Pérez, 3001234567, Netflix 30 días, 15000, No renovable, 2026-12-02, cuenta@gmail.com, Pass123, Perfil 1, 1234"></textarea>
+          <textarea id="importTextArea" placeholder="Pega aquí las filas de tu Excel o sube el archivo CSV..."></textarea>
           <button class="btn" style="margin-top:10px" id="btnImportClients" onclick="importarClientes()">Importar clientes a la base de datos</button>
         </div>
       </section>
@@ -508,6 +512,20 @@ function api(params, done) {
   const script = document.createElement('script');
   script.src = window.STREAMHUB_API + '?' + new URLSearchParams({...params, callback: cb});
   document.body.appendChild(script);
+}
+
+function descargarPlantillaClientes() {
+  const csvContent =
+    '\uFEFFCliente,WhatsApp,Producto,Precio,Renovable,FechaVence,Correo,Contrasena,Perfil,PIN\n' +
+    'Carlos Perez,3001234567,Netflix 30 dias,15700,No renovable,2026-12-15,ejemplo@gmail.com,Clave123,Perfil 1,1234\n' +
+    'Laura Gomez,3109876543,Disney+ Premium,10000,Renovable,2026-12-20,disney@gmail.com,Pass456,Perfil 2,\n';
+  const blob = new Blob([csvContent], {type: 'text/csv;charset=utf-8;'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'Planilla_Clientes_StreamHub.csv';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
 }
 
 function enableNotifications() {
@@ -653,7 +671,7 @@ function renderAdminProducts() {
   const prods = all.filter(p => !q || (String(p.nombre) + ' ' + String(p.categoria)).toLowerCase().includes(q));
 
   $('productosList').innerHTML = prods.map(p => {
-    const active = String(p.publicado).toLowerCase() === 'true' || String(p.publicado).toUpperCase() === 'SI';
+    const active = p.publicado === '' || String(p.publicado).toLowerCase() === 'true' || String(p.publicado).toUpperCase() === 'SI';
     return `
       <div class="list-row">
         <div class="prod-row-left">
@@ -715,7 +733,7 @@ function editarProducto(id) {
   $('categoria').value = p.categoria || '';
   $('tipo').value = p.tipo || 'Pantalla';
   $('renovable').value = p.renovable || 'No renovable';
-  $('publicado').checked = String(p.publicado).toLowerCase() === 'true' || String(p.publicado).toUpperCase() === 'SI';
+  $('publicado').checked = p.publicado === '' || String(p.publicado).toLowerCase() === 'true' || String(p.publicado).toUpperCase() === 'SI';
 }
 
 function limpiarForm() {
@@ -912,7 +930,7 @@ function enviarCuentaCliente(id) {
   });
 }
 
-/* RECORDATORIOS DE VENCIMIENTO (RENOVABLES 2 DÍAS ANTES / NO RENOVABLES 3 DÍAS ANTES Y VENCIDOS) */
+/* RECORDATORIOS DE VENCIMIENTO */
 function renderVencimientos() {
   const pedidos = DATA.pedidos || [];
   const today = new Date(); today.setHours(0,0,0,0);
@@ -920,7 +938,7 @@ function renderVencimientos() {
 
   pedidos.forEach(p => {
     if (!p.vence || !p.telefono) return;
-    const vDate = new Date(p.vence + 'T00:00:00');
+    const vDate = new Date(String(p.vence).slice(0, 10) + 'T00:00:00');
     if (isNaN(vDate)) return;
     const diffDays = Math.round((vDate - today) / 86400000);
     const isRenovable = String(p.renovable || '').toLowerCase() === 'renovable';
@@ -953,7 +971,7 @@ function renderVencimientos() {
         <div>
           <strong>${esc(a.p.cliente)}</strong> · <span style="color:var(--muted)">${esc(a.p.producto)}</span>
           <span class="pill ${a.diffDays <= 0 ? 'pill-red' : 'pill-amber'}" style="margin-left:6px">${esc(a.tag)}</span><br>
-          <span style="font-size:12px;color:var(--muted)">Vence: ${esc(a.p.vence)} · WhatsApp: ${esc(a.p.telefono)}</span>
+          <span style="font-size:12px;color:var(--muted)">Vence: ${esc(String(a.p.vence).slice(0,10))} · WhatsApp: ${esc(a.p.telefono)}</span>
         </div>
         <a class="btn btn-wa btn-sm" href="https://wa.me/${waPhone}?text=${encodeURIComponent(a.msg)}" target="_blank">💬 Enviar recordatorio</a>
       </div>
@@ -974,7 +992,8 @@ function importarClientes() {
   if (!raw) return alert('Pega las filas o carga un archivo CSV');
   const lines = raw.split(/\r?\n/).filter(Boolean);
   const clientes = lines.map(line => {
-    const cols = line.includes('\t') ? line.split('\t') : line.split(',');
+    const sep = line.includes('\t') ? '\t' : (line.includes(';') ? ';' : ',');
+    const cols = line.split(sep);
     return {
       cliente: cols[0] || '', telefono: cols[1] || '', producto: cols[2] || '',
       precio: cols[3] || 0, renovable: cols[4] || 'No renovable', vence: cols[5] || '',
