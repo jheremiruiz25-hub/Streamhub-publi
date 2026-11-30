@@ -1313,6 +1313,9 @@ input.inp:focus, textarea.inp:focus { border-color: var(--cyan); }
       <input id="garTel" class="inp" placeholder="3001234567">
       <label class="lbl">Describe brevemente el problema *</label>
       <textarea id="garProblema" class="inp" placeholder="Ej: Pide actualizar hogar / contraseña incorrecta"></textarea>
+      <label class="lbl" style="margin-top:10px">Foto o video como evidencia * (obligatorio)</label>
+      <input id="garEvidence" class="inp" type="file" accept="image/*,video/*">
+      <small style="color:var(--muted)">Adjunta una captura o video donde se vea el problema.</small>
       <button class="btn" style="width:100%;margin-top:14px" id="btnSendGar" onclick="sendWarranty()">Generar código de garantía</button>
       <div id="garResultBox" class="hidden" style="margin-top:12px;padding:14px;border-radius:12px;background:var(--soft);text-align:center"></div>
     </div>
@@ -1331,7 +1334,7 @@ input.inp:focus, textarea.inp:focus { border-color: var(--cyan); }
 <script>
 const WA_NUMBER = '573205924685';
 const HOME_PAGE_SIZE = 7;
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 16;
 let CATALOG = {productos: [], categorias: [], metodosPago: []};
 let CART = JSON.parse(localStorage.getItem('streamhub_cart') || '[]');
 let lastAddedProductId = '';
@@ -1447,7 +1450,7 @@ function renderHome(page = 1) {
 
   // Todas las categorías creadas desde el administrador se muestran en Inicio,
   // aunque todavía no tengan productos. Al añadir productos, la sección se rellena sola.
-  const homeCats = cats.filter(c => !isPromoCategory(c.nombre));
+  const homeCats = cats;
   const sections = homeCats.map(c => {
     const list = prods.filter(p => String(p.categoria || '').trim().toLowerCase() === String(c.nombre || '').trim().toLowerCase());
     const totalPages = Math.max(1, Math.ceil(list.length / HOME_PAGE_SIZE));
@@ -1933,8 +1936,7 @@ function confirmWhatsAppOrder() {
 function buySingleProduct(id, qty = 1) {
   const p = (CATALOG.productos || []).find(x => String(x.id) === String(id));
   if (!p) return;
-  checkoutItemsOverride = [{id: p.id, nombre: p.nombre, precio: Number(p.precio) || 0, cantidad: qty}];
-  openCheckout(true);
+  addToCart(id, qty);
 }
 
 function getPayMethodIconUrl(m) {
@@ -2150,6 +2152,10 @@ function showDeliveredCredentials(d) {
   $('liveWaitBox').classList.add('hidden');
   $('liveDeliveredBox').classList.remove('hidden');
 
+  if (Array.isArray(d.plataformas) && d.plataformas.length) {
+    $('deliveredCredsContent').innerHTML = d.plataformas.map(e => `<div style="border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px"><b>${esc(e.plataforma)}</b><div class="cred-row"><div><span style="color:var(--muted)">Correo:</span><br><strong>${esc(e.correo)}</strong></div><button class="copy-mini" onclick="copyText('${esc(e.correo)}')">Copiar</button></div><div class="cred-row"><div><span style="color:var(--muted)">Contraseña:</span><br><strong>${esc(e.contrasena)}</strong></div><button class="copy-mini" onclick="copyText('${esc(e.contrasena)}')">Copiar</button></div>${e.perfil?`<div>Perfil: <b>${esc(e.perfil)}</b></div>`:''}${e.pin?`<div>PIN: <b>${esc(e.pin)}</b></div>`:''}${e.vence?`<div>Vence: <b>${esc(e.vence)}</b></div>`:''}</div>`).join('');
+    return;
+  }
   let rows = `
     <div class="cred-row">
       <div><span style="color:var(--muted)">Correo:</span><br><strong>${esc(d.correo)}</strong></div>
@@ -2241,33 +2247,21 @@ function switchGarTab(tab) {
   $('garReportForm').classList.toggle('hidden', tab !== 'report');
   $('garStatusForm').classList.toggle('hidden', tab !== 'status');
 }
-function sendWarranty() {
-  const correo = $('garCorreo').value.trim();
-  const problema = $('garProblema').value.trim();
-  if (!correo || !problema) return showToast('Escribe el correo y el problema');
-
-  const btn = $('btnSendGar');
-  btn.disabled = true;
-  btn.textContent = 'Generando...';
-
-  apiGet({
-    action: 'crearGarantia',
-    correo,
-    cliente: $('garCliente').value.trim(),
-    telefono: $('garTel').value.trim(),
-    problema
-  }, r => {
-    btn.disabled = false;
-    btn.textContent = 'Generar código de garantía';
-    if (!r || !r.ok) return alert((r && r.error) || 'No se pudo generar');
-    const box = $('garResultBox');
-    box.classList.remove('hidden');
-    box.innerHTML = `
-      <div style="font-size:12px;color:var(--muted)">Tu código de garantía es:</div>
-      <div style="font-size:22px;font-weight:800;color:var(--cyan);margin:4px 0">${esc(r.codigo)}</div>
-      <a class="btn btn-wa" href="${esc(r.whatsapp)}" target="_blank" style="width:100%;margin-top:8px">Enviar a WhatsApp ahora</a>
-    `;
-  });
+async function sendWarranty() {
+  const correo=$('garCorreo').value.trim(), problema=$('garProblema').value.trim();
+  const file=$('garEvidence').files && $('garEvidence').files[0];
+  if(!correo||!problema)return showToast('Escribe el correo y el problema');
+  if(!file)return showToast('Adjunta una foto o video como evidencia');
+  if(file.size>20*1024*1024)return showToast('El archivo no puede superar 20 MB');
+  const btn=$('btnSendGar');btn.disabled=true;btn.textContent='Subiendo evidencia...';
+  try {
+    const evidenceBase64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=e=>resolve(e.target.result);reader.onerror=reject;reader.readAsDataURL(file);});
+    const res=await apiPost({action:'crearGarantia',correo,cliente:$('garCliente').value.trim(),telefono:$('garTel').value.trim(),problema,evidenciaBase64});
+    btn.disabled=false;btn.textContent='Generar código de garantía';
+    if(!res||!res.ok)return alert((res&&res.error)||'No se pudo generar');
+    const box=$('garResultBox');box.classList.remove('hidden');
+    box.innerHTML=`<div style="font-size:12px;color:var(--muted)">Tu código de garantía es:</div><div style="font-size:22px;font-weight:800;color:var(--cyan);margin:4px 0">${esc(res.codigo)}</div><a class="btn btn-wa" href="${esc(res.whatsapp)}" target="_blank" style="width:100%;margin-top:8px">Enviar a WhatsApp ahora</a>`;
+  } catch(err){btn.disabled=false;btn.textContent='Generar código de garantía';alert('No se pudo subir la evidencia. Intenta con otro archivo.');}
 }
 function checkWarrantyStatus() {
   const codigo = $('garCodeSearch').value.trim();
