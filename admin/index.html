@@ -409,6 +409,7 @@ textarea { min-height: 82px; resize: vertical; }
             <div><label class="field-label">¿Es renovable?</label><select id="renovable"><option value="No renovable">No renovable</option><option value="Renovable">Renovable</option></select></div>
             <div><label class="field-label">Stock (vacío = ilimitado)</label><input id="stock" type="number" min="0" placeholder="Ej: 15"></div>
             <div><label class="field-label">Etiqueta destacada (opcional)</label><input id="etiqueta" placeholder="Ej: Más vendido"></div>
+<div id="platformsBox" class="hidden"><label class="field-label">Plataformas incluidas (separadas por coma)</label><input id="plataformasIncluidas" placeholder="Netflix, Disney+, Max"></div>
           </div>
 
           <div class="form-grid" style="margin-top:12px">
@@ -898,14 +899,14 @@ function renderInicio() {
 /* PRODUCTOS */
 function renderAdminProducts() {
   const q = ($('filterAdminProd')?.value || '').trim().toLowerCase();
-  const all = DATA.productos || [];
+  const all = (DATA.productos || []).slice().sort((x,y)=>(Number(x.orden)||0)-(Number(y.orden)||0));
   $('totalProdsCount').textContent = all.length;
   const prods = all.filter(p => !q || (String(p.nombre) + ' ' + String(p.categoria)).toLowerCase().includes(q));
 
   $('productosList').innerHTML = prods.map(p => {
     const active = p.publicado === '' || String(p.publicado).toLowerCase() === 'true' || String(p.publicado).toUpperCase() === 'SI';
     return `
-      <div class="list-row">
+      <div class="list-row admin-sort-row" draggable="true" data-product-id="${esc(p.id)}" ondragstart="productDragStart(event)" ondragover="productDragOver(event)" ondrop="productDrop(event)">
         <div class="prod-row-left">
           ${p.imagen ? `<img class="prod-thumb" src="${esc(p.imagen)}">` : '<div class="prod-thumb" style="display:grid;place-items:center">▶</div>'}
           <div>
@@ -916,6 +917,8 @@ function renderAdminProducts() {
         </div>
         <div class="row-actions">
           <label class="switch"><input type="checkbox" ${active ? 'checked' : ''} onchange="toggleProducto('${p.id}', this.checked)"><span class="slider"></span></label>
+          <button class="btn btn-secondary btn-sm" onclick="moveProduct('${p.id}',-1)" title="Subir">↑</button>
+          <button class="btn btn-secondary btn-sm" onclick="moveProduct('${p.id}',1)" title="Bajar">↓</button>
           <button class="btn btn-secondary btn-sm" onclick="editarProducto('${p.id}')">Editar</button>
           <button class="btn btn-danger btn-sm" onclick="eliminarProducto('${p.id}')">Eliminar</button>
         </div>
@@ -924,6 +927,12 @@ function renderAdminProducts() {
   }).join('') || '<p style="color:var(--muted)">No hay productos.</p>';
 }
 
+let draggedProductId='';
+function productDragStart(e){draggedProductId=e.currentTarget.dataset.productId;e.dataTransfer.effectAllowed='move';}
+function productDragOver(e){e.preventDefault();}
+function productDrop(e){e.preventDefault();const r=e.target.closest('[data-product-id]');if(r&&draggedProductId)reorderProducts(draggedProductId,r.dataset.productId);draggedProductId='';}
+function reorderProducts(fromId,toId){const arr=(DATA.productos||[]).slice().sort((x,y)=>(Number(x.orden)||0)-(Number(y.orden)||0));const i=arr.findIndex(x=>String(x.id)===String(fromId)),j=arr.findIndex(x=>String(x.id)===String(toId));if(i<0||j<0||i===j)return;const [v]=arr.splice(i,1);arr.splice(j,0,v);api({action:'ordenarProductos',pin:PIN,ids:JSON.stringify(arr.map(x=>x.id))},r=>{if(r&&r.ok){arr.forEach((x,k)=>x.orden=k+1);DATA.productos=arr;renderAdminProducts();}});}
+function moveProduct(id,dir){const arr=(DATA.productos||[]).slice().sort((x,y)=>(Number(x.orden)||0)-(Number(y.orden)||0));const i=arr.findIndex(x=>String(x.id)===String(id));if(i>=0&&arr[i+dir])reorderProducts(id,arr[i+dir].id);}
 function toggleProducto(id, checked) {
   api({action: 'toggleProducto', pin: PIN, id, publicado: String(checked)}, r => {
     if (!r || !r.ok) { alert((r && r.error) || 'Error'); refresh(); return; }
@@ -939,7 +948,7 @@ function guardarProducto() {
   btn.disabled = true;
   api({
     action: 'guardarProducto', pin: PIN, id: $('editId').value, nombre: $('nombre').value,
-    categoria: $('categoria').value, precio: $('precio').value, precioAnterior: $('precioAnterior').value,
+    categoria: $('categoria').value, plataformasIncluidas: $('plataformasIncluidas')?.value || '', precio: $('precio').value, precioAnterior: $('precioAnterior').value,
     imagen: $('imagen').value, duracion: $('duracion').value, tipo: $('tipo').value,
     garantia: $('garantia').value, renovable: $('renovable').value, stock: $('stock').value,
     etiqueta: $('etiqueta').value, descripcion: $('descripcion').value,
@@ -962,13 +971,13 @@ function editarProducto(id) {
   $('editId').value = p.id;
   $('formTitle').textContent = 'Editar producto';
   ['nombre','precio','precioAnterior','imagen','duracion','garantia','stock','etiqueta','descripcion','descripcionLarga','caracteristicas'].forEach(k => $(k).value = p[k] || '');
-  $('categoria').value = p.categoria || '';
+  $('categoria').value = p.categoria || ''; if ($('plataformasIncluidas')) $('plataformasIncluidas').value = p.plataformasIncluidas || ''; togglePlatformsBox();
   $('tipo').value = p.tipo || 'Pantalla';
   $('renovable').value = p.renovable || 'No renovable';
   $('publicado').checked = p.publicado === '' || String(p.publicado).toLowerCase() === 'true' || String(p.publicado).toUpperCase() === 'SI';
 }
 
-function limpiarForm() {
+function limpiarForm() { if ($('plataformasIncluidas')) $('plataformasIncluidas').value=''; if ($('platformsBox')) $('platformsBox').classList.add('hidden');
   ['editId','nombre','precio','precioAnterior','imagen','duracion','garantia','stock','etiqueta','descripcion','descripcionLarga','caracteristicas'].forEach(k => $(k).value = '');
   $('formTitle').textContent = 'Agregar producto';
   $('publicado').checked = true;
@@ -980,6 +989,8 @@ function eliminarProducto(id) {
 }
 
 /* CATEGORÍAS */
+function togglePlatformsBox(){const c=String($('categoria')?.value||'').trim().toLowerCase();$('platformsBox')?.classList.toggle('hidden',!(c==='combo streaming'||c==='promociones'));}
+$('categoria')?.addEventListener('change',togglePlatformsBox);
 function toggleCodeInput() { $('catCodigoBox').classList.toggle('hidden', $('catRequiereCodigo').value !== 'true'); }
 function renderCategories() {
   const cats = DATA.categorias || [];
@@ -1104,6 +1115,7 @@ function eliminarMetodoPago(id) { if (confirm('¿Eliminar medio de pago?')) api(
 /* VENTAS Y ENTREGA */
 function verComprobante(url) { $('receiptPreviewImg').src = url; $('receiptModal').classList.add('show'); }
 
+function eliminarPedido(id){if(!confirm('¿Eliminar definitivamente este pedido/venta de prueba?'))return;api({action:'eliminarPedido',pin:PIN,id},r=>{if(r&&r.ok)refresh();else alert((r&&r.error)||'Error');});}
 function renderVentas() {
   const enCurso = (DATA.solicitudes || []).filter(s => s.estado === 'PENDIENTE' || s.estado === 'PAGO_VERIFICADO').reverse();
   $('solicitudesList').innerHTML = enCurso.map(s => {
@@ -1130,15 +1142,9 @@ function renderVentas() {
 
         ${isVerified ? `
           <div class="delivery-box">
-            <div class="form-grid">
-              <div><label class="field-label">Correo *</label><input id="delCorreo_${s.id}" placeholder="cuenta@gmail.com"></div>
-              <div><label class="field-label">Contraseña *</label><input id="delPass_${s.id}" placeholder="Contraseña"></div>
-              <div><label class="field-label">Perfil</label><input id="delPerfil_${s.id}" placeholder="Perfil 1"></div>
-              <div><label class="field-label">PIN (opcional)</label><input id="delPin_${s.id}" placeholder="1234"></div>
-              <div><label class="field-label">Vence (YYYY-MM-DD)</label><input id="delVence_${s.id}" type="date"></div>
-              <div><label class="field-label">Costo proveedor</label><input id="delCosto_${s.id}" type="number" placeholder="0"></div>
-            </div>
+            ${deliveryFieldsHtml(s)}
             <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+              <input id="delCosto_${s.id}" type="number" placeholder="Costo proveedor" style="max-width:180px">
               <input id="delNota_${s.id}" placeholder="Nota adicional (opcional)" style="flex:1;min-width:200px">
               <button class="btn" onclick="enviarCuentaCliente('${s.id}')">🚀 Enviar cuenta al cliente</button>
             </div>
@@ -1155,7 +1161,7 @@ function renderVentas() {
         <strong>${esc(v.codigoPedido || '')} · ${esc(v.cliente)}</strong> (${esc(v.telefono)})<br>
         <span style="font-size:12.5px;color:var(--muted)">${esc(v.producto)} · ${money(v.precio)} · Vence: ${esc(v.vence || 'N/A')}</span>
       </div>
-      <span class="pill pill-green">${esc(v.renovable || 'No renovable')}</span>
+      <div class="row-actions"><span class="pill pill-green">${esc(v.renovable || 'No renovable')}</span><button class="btn btn-danger btn-sm" onclick="eliminarPedido('${v.id}')">Eliminar</button></div>
     </div>
   `).join('') || '<p style="color:var(--muted)">Sin ventas en este rango de fecha.</p>';
 }
@@ -1164,18 +1170,19 @@ function cambiarEstadoPago(id, estado) {
   api({action: 'verificarPago', pin: PIN, id, estado}, r => { if (r && r.ok) refresh(); });
 }
 
+function deliveryFieldsHtml(s) {
+ const p=(DATA.productos||[]).find(x=>String(x.id)===String(s.productoId));
+ const cat=String(p?.categoria||'').trim().toLowerCase();
+ const pls=String(p?.plataformasIncluidas||'').split(',').map(x=>x.trim()).filter(Boolean);
+ if((cat==='combo streaming'||cat==='promociones')&&pls.length) return `<input type="hidden" id="delPlatformCount_${s.id}" value="${pls.length}"><div class="form-grid">${pls.map((pl,i)=>`<div style="grid-column:1/-1;border:1px solid var(--line);border-radius:12px;padding:12px"><b>${esc(pl)}</b><div class="form-grid" style="margin-top:8px"><div><label class="field-label">Correo *</label><input id="delPl_${s.id}_${i}_correo"></div><div><label class="field-label">Contraseña *</label><input id="delPl_${s.id}_${i}_pass"></div><div><label class="field-label">Perfil</label><input id="delPl_${s.id}_${i}_perfil"></div><div><label class="field-label">PIN</label><input id="delPl_${s.id}_${i}_pin"></div><div><label class="field-label">Vence</label><input id="delPl_${s.id}_${i}_vence" type="date"></div></div></div>`).join('')}</div>`;
+ return `<div class="form-grid"><div><label class="field-label">Correo *</label><input id="delCorreo_${s.id}"></div><div><label class="field-label">Contraseña *</label><input id="delPass_${s.id}"></div><div><label class="field-label">Perfil</label><input id="delPerfil_${s.id}"></div><div><label class="field-label">PIN</label><input id="delPin_${s.id}"></div><div><label class="field-label">Vence</label><input id="delVence_${s.id}" type="date"></div></div>`;
+}
 function enviarCuentaCliente(id) {
-  const correo = $('delCorreo_' + id).value.trim();
-  const contrasena = $('delPass_' + id).value.trim();
-  if (!correo || !contrasena) return alert('Ingresa correo y contraseña');
-  api({
-    action: 'entregarCuenta', pin: PIN, id, correo, contrasena,
-    perfil: $('delPerfil_' + id).value.trim(), pinPerfil: $('delPin_' + id).value.trim(),
-    vence: $('delVence_' + id).value, nota: $('delNota_' + id).value.trim(), costo: $('delCosto_' + id).value || 0
-  }, r => {
-    if (r && r.ok) { alert('✓ Cuenta enviada al cliente'); refresh(); }
-    else alert((r && r.error) || 'Error');
-  });
+ const countEl=$('delPlatformCount_'+id);
+ const payload={action:'entregarCuenta',pin:PIN,id,costo:$('delCosto_'+id)?.value||0,nota:$('delNota_'+id)?.value||''};
+ if(countEl){const n=Number(countEl.value)||0;payload.entregasPlataforma=JSON.stringify(Array.from({length:n},(_,i)=>({correo:$('delPl_'+id+'_'+i+'_correo').value.trim(),contrasena:$('delPl_'+id+'_'+i+'_pass').value.trim(),perfil:$('delPl_'+id+'_'+i+'_perfil').value.trim(),pinPerfil:$('delPl_'+id+'_'+i+'_pin').value.trim(),vence:$('delPl_'+id+'_'+i+'_vence').value})));}
+ else {const correo=$('delCorreo_'+id).value.trim(),contrasena=$('delPass_'+id).value.trim();if(!correo||!contrasena)return alert('Ingresa correo y contraseña');Object.assign(payload,{correo,contrasena,perfil:$('delPerfil_'+id).value.trim(),pinPerfil:$('delPin_'+id).value.trim(),vence:$('delVence_'+id).value,nota:$('delNota_'+id).value.trim()});}
+ api(payload,r=>{if(r&&r.ok){alert('✓ Cuenta enviada al cliente');refresh();}else alert((r&&r.error)||'Error');});
 }
 
 /* RECORDATORIOS DE VENCIMIENTO */
@@ -1270,7 +1277,7 @@ function renderGarantias() {
     <div class="list-row" style="align-items:flex-start">
       <div style="flex:1">
         <strong style="color:var(--accent)">${esc(g.codigo)}</strong> · <span class="pill pill-amber">${esc(g.estado)}</span><br>
-        <div style="font-size:13px;margin-top:4px"><b>Correo:</b> ${esc(g.correoCuenta)} · <b>Cliente:</b> ${esc(g.cliente)}<br><b>Fallo:</b> ${esc(g.problema)}</div>
+        <div style="font-size:13px;margin-top:4px"><b>Correo:</b> ${esc(g.correoCuenta)} · <b>Cliente:</b> ${esc(g.cliente)}<br><b>Fallo:</b> ${esc(g.problema)}${g.evidenciaUrl ? `<br><b>Evidencia:</b> <a href="${esc(g.evidenciaUrl)}" target="_blank">Ver foto/video</a>` : ''}</div>
       </div>
       <div style="display:flex;flex-direction:column;gap:6px;min-width:220px">
         <select id="garEst_${g.id}">
